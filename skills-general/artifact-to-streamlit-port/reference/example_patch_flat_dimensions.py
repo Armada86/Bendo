@@ -371,7 +371,7 @@ function fdAuto(){
 
 """
 sub1("function drawStage(p,idx,r){", "function drawStage(p,idx,r,real){")
-sub1("${(gauT?gauT.x:gx).toFixed(1)} mm</text>", "${(real?real.x:(gauT?gauT.x:gx)).toFixed(1)} mm</text>")
+sub1("${(gauT?gauT.x:gx).toFixed(1)} mm</text>", "${(real?real.x:(gauT?gauT.x:gx)).toFixed(2)} mm</text>")
 sub1("""  res.forEach((s,k)=>{
     const p=s.p;
     const {r,alt,idx,fl}=s,b=p.bends[idx];""", """  const fdm=fdSafe();

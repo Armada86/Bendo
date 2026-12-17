@@ -965,7 +965,7 @@ function drawStage(p,idx,r,real){
       const dy=-(yTop+fs*1.1);
       o+=`<line x1="0" y1="${dy}" x2="${gx.toFixed(2)}" y2="${dy}" stroke="${fcol}" stroke-width="${sw*1.2}"/>`;
       [0,gx].forEach(xx=>o+=`<line x1="${xx.toFixed(2)}" y1="${dy-fs*0.35}" x2="${xx.toFixed(2)}" y2="${dy+fs*0.35}" stroke="${fcol}" stroke-width="${sw*1.2}"/>`);
-      o+=`<text x="${(gx+fs*0.3).toFixed(2)}" y="${(dy+fs*0.35).toFixed(2)}" font-size="${fs*0.95}" fill="${fcol}" font-weight="700">${sup?'SUPPORT':'BG'} ${(real?real.x:(gauT?gauT.x:gx)).toFixed(1)} mm</text>`;
+      o+=`<text x="${(gx+fs*0.3).toFixed(2)}" y="${(dy+fs*0.35).toFixed(2)}" font-size="${fs*0.95}" fill="${fcol}" font-weight="700">${sup?'SUPPORT':'BG'} ${(real?real.x:(gauT?gauT.x:gx)).toFixed(2)} mm</text>`;
       if(gauT&&gauT.x>gx+1)o+=breakMark({x:gx/2,y:-dy},{x:1,y:0},{x:0,y:1},sw*0.8);
       o+=`<text x="${(gx+fs*0.3).toFixed(2)}" y="${(dy-fs*1.1).toFixed(2)}" font-size="${fs*0.8}" fill="var(--mute)">${sup?(bad?'support not possible - ledge hits die/part':`seg ${gau.leg+1} on support`):`seg ${gau.leg+1} on gauge`}</text>`;
     }
