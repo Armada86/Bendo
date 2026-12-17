@@ -26,10 +26,14 @@ Python only stores data. Find functions by name (line numbers drift).
 - `autoPick` / `maybeRepick` – apply the best pair automatically (on open, on profile/material change, "Auto recalculate").
 - Tool data and priority: see the `bend-finder-tools` skill.
 
+## Flat dimensions and real gauges
+Everything about the flat blank, bend lines, calibration and the per-step back gauge lives in the separate skill `bend-finder-flat-dimensions` (`fdModel`, `renderFD`, `fdAuto`, `renderCal`, `realGauge`). `gaugeOf` here is the sharp-corner finger position used only for the collision drawing – the dial value shown to the user is `realGauge`. The engine ignores the Out/In and Crit marks.
+
 ## Drawing
 `drawStage` (before/after panels), `sheetSvg`, `drawProfile` (preview), `renderToolDiagram`, `breakMark` (long legs).
 
 ## Rules of thumb
 - Change ranking → `plan` cost terms or `suggestToolsCore` sort. Change a limit → `evalBend` (and `quickOk` if it is a prefilter).
 - After **any** logic/dashboard edit: update the artifact too (`artifact-streamlit-sync`), test (`streamlit-component-testing`), push to `main`, reboot the app.
+- The Flat Dimensions features are added by `reference/example_patch_flat_dimensions.py`; change them there and rebuild both pages.
 - Never touch the bridge code (`ARGS`, `rpc`, `kvSave`, `__boot`, `__setH`) when changing logic.

@@ -1,0 +1,25 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:760,height:1200},deviceScaleFactor:1.5});
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|metrics|NaN|403/.test(m.text()))errs.push(m.text().slice(0,120))});
+await pg.goto(process.argv[2]);await pg.waitForTimeout(6000);const f=pg;
+console.log('default verdict:',(await f.$eval('#outTop',e=>e.innerText.slice(0,28))).replace(/\n/g,' '));
+console.log('default part chips:',await f.$$eval('#out .bcard .chk-item',e=>e.filter(x=>/^Back gauge/.test(x.innerText)).length));
+await f.selectOption('#mat','al');await f.fill('#t','3.18');await f.fill('#L','2286');
+await f.evaluate(()=>{rows=[{len:101.6,ang:null,io:'o'},{len:66.04,ang:90,io:'i',crit:true},{len:NaN,ang:90,io:'o'}];resetManual();renderProfile();calc()});
+await pg.waitForTimeout(800);await f.fill('#fd_W','206.10');await pg.waitForTimeout(3500);
+const chips=async()=>(await f.$$eval('#out .bcard',cs=>cs.map(c=>[c.querySelector('h3')?.innerText,[...c.querySelectorAll('.chk-item')].filter(x=>/^(Back gauge)/.test(x.innerText)).map(x=>x.innerText.replace(/\s+/g,' '))])));
+console.log('A) R guess:',JSON.stringify(await chips()));
+await f.click('#tabBtnFD');await f.fill('#fd_R','1.016');await pg.waitForTimeout(500);await f.click('#tabBtnBF');await pg.waitForTimeout(3000);
+console.log('B) R=1.016:',JSON.stringify(await chips()));
+console.log('   SVG labels:',await f.$$eval('#out svg text',e=>e.map(x=>x.textContent).filter(t=>/^(BG|SUPPORT) /.test(t))));
+await f.click('#tabBtnFD');await pg.waitForTimeout(500);
+console.log('C) flat table:',(await f.$$eval('#fdOut .fdtbl:nth-of-type(1) tr',e=>e.map(r=>r.innerText.replace(/\s+/g,' ')))).join(' || '));
+console.log('   copy summary has step text:',/Bend Finder step/.test(await f.evaluate(()=>fdText)));
+await f.click('#tabBtnBF');
+// manual order: bend 1 first (front), then bend 2 with the formed leg at the back
+await f.evaluate(()=>{setMode&&setMode('manual');man.order=[0,1];man.side=[false,true];calc()});await pg.waitForTimeout(3000);
+console.log('D) manual B1 then B2 (formed leg at the back):',JSON.stringify(await chips()));
+console.log('ERRS:',errs);
+await f.evaluate(()=>{setMode('auto');calc()});await pg.waitForTimeout(2500);
+await f.locator('#out .bcard').first().screenshot({path:process.argv[3]});
+await b.close()})();

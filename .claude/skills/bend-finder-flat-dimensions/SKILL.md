@@ -1,0 +1,53 @@
+---
+name: bend-finder-flat-dimensions
+description: How the "Flat Dimensions" tab of Bend Finder works – flat blank, bend lines, back-gauge numbers, flat sheet width, Out/In and Crit toggles, K-factor per material, radius, calibration from a measured part, gauge offset, and the real back gauge shown on each Bend Finder step. Use when changing or debugging any of these, when a bent part does not match the dimensions, or when the user asks which gauge number to dial.
+---
+
+# Bend Finder – Flat Dimensions
+
+All code is JavaScript in `bend_component/index.html` (find by function name). It was added on top of the original
+artifact by `skills-general/artifact-to-streamlit-port/reference/example_patch_flat_dimensions.py`
+(run it on the artifact source for the artifact build, and on the Streamlit base page for the component).
+**Edit that patch script, rebuild both outputs, then publish** – never hand-edit only one side.
+
+## What the user sees
+- Two tabs on top: **Bend Finder** | **Flat Dimensions**.
+- Profile table in Bend Finder: per row **Out/In** (is the typed length an outside or inside dimension; default Out) and **Crit** (critical dimension). Stored as `rows[i].io` (`'i'`) and `rows[i].crit`.
+- **Flat sheet width** (`#fd_W`, Profile section). Leave exactly one length empty → it is calculated and filled in green italic (`rows[i].auto`). All lengths filled → the width is only a check. Two or more empty → message.
+- Flat tab: radius `#fd_R` (blank → "Required inside radius" → else the guess 0.16·V of the die), gauge offset `#fd_off` (mm), K per material `#fk_ss|ms|al|br|bz|cu` (all start at 0.40), results (flat pattern SVG, back-gauge table, legs table with K-sensitivity of critical legs, Copy summary), and the **calibration box** (`#calBox`).
+- Bend Finder steps show the **real back gauge** chip; the SVG label "BG x mm" uses it.
+
+## Geometry (all in mm internally; `fdModel()`)
+α = 180 − included angle. Outside setback `so = (R+t)·tan(α/2)`, inside setback `si = R·tan(α/2)`, bend allowance `BA = α·(R + K·t)`.
+Straight part of leg i `s_i = typed length − setbacks at its bend ends` (outside setback if the row is Out, inside if In).
+Bend line j (from edge 1) `pos_j = Σ s_(≤j) + Σ BA_(<j) + BA_j/2`; gauge from edge 2 = `W − pos_j`; spacing = `pos_j − pos_(j−1)`; `W = Σ s + Σ BA`.
+Inside gap between two legs = straight web + 2R. For 90° bends only the combination `0.2146·R − 0.7854·K·t` matters – **R and K cannot be separated from one part**.
+Bend Finder's own engine ignores Out/In (lengths "as typed", sharp corners) – intentional; only the Flat tab uses them.
+
+## Real back gauge per step (`realGauge`, `gaugeChip`, `fdStepMap`)
+Finger touches the back side: start of profile if "start at BACK", else the end.
+- No bend on that side formed yet → flat edge: gauge = edge→bend line (same as the Flat table).
+- Nearest formed bend on that side `v` → finger stops against its outside face: `|pos_v ∓ BA_v/2 − pos_j| + so_v` (≈70.0 mm for the 3-leg channel when bend 1 is formed first). Approximate for bends ≠ 90° (same outer-sharp assumption as `gaugeOf`).
+- Dial value = needed value − `#fd_off`. If the radius is the automatic guess the chip is amber.
+- Bend Finder's old sharp number (`gaugeOf`) is only for the finger-collision drawing; do not show it as the dial value.
+- The Flat table's "Bend Finder step" column uses `lastPlan`; `calc()` calls `renderFD()` again at its end so it is never one calc behind. Typing in `fd_R`, `fd_off`, `fk_*` calls `later()` so the steps refresh.
+
+## Calibration (`renderCal`)
+Inputs: measured leg lengths (each measured the way its Out/In says), real blank width, optionally the gauges used and from which edge.
+`K = ((W_blank − Σ(M_i − set_i)) / Σα − R) / t` for the radius in use. Landed bend position from the measured legs; offset δ per bend = landed − gauge (edge 1) or (W − landed) − gauge (edge 2). Constant (spread ≤ 0.3 mm) → "Use gauge offset" button, otherwise a warning. Buttons write `#fk_<mat>` / `#fd_off`, save, re-render, `later()`.
+UI pattern: rows are rebuilt only when the signature (leg count, unit, Out/In) changes, so typing is never interrupted; results live in a separate `#calOut`.
+
+## Regression numbers (channel from the user's drawing)
+t 3.18, Aluminium K 0.40, R 1.016, row 1 = 101.60 Out, row 2 = 66.04 In + Crit, row 3 empty, width 206.10:
+leg 3 = 41.70; B1 99.20 from edge 1; B2 39.30 from edge 2 (166.80 from edge 1); spacing 67.60; BA 3.59; critical-leg K sensitivity ±0.25 mm.
+Bend Finder (auto): step 1 = bend 2 (start FRONT) dial 39.30 from edge 2; step 2 = bend 1 (start BACK) dial 99.20 from edge 1.
+Manual bend 1 then bend 2 (start BACK) → step 2 gauge 70.00 to formed bend 1.
+Calibration with measured 101.74 / 64.16 (In) / 43.5, blank 206, R 1.016 → K 0.384; gauges 98.22 and 163.85 from edge 1 → constant offset +1.09 mm.
+Default 7-leg part must still give "✔ Sequence found" with 6 steps.
+
+## Field lesson (why the radius warning exists)
+The user's first test part came out with the web 1.9 mm narrow because the app silently used the automatic radius 0.16·V35 = 5.6 mm while the part really bent with ≈1 mm. Always make the radius source visible, and tell the user that the calibrated K is only valid with the same radius.
+
+## Testing (scripts/ – run with `NODE_PATH=$(npm root -g) node script.js <file:///path/to/page.html> <out.png>`)
+`flat_width_test.js` (width → auto leg, two blanks, typing over it, clearing), `calibration_test.js` (radius warning, calibration, offset, apply buttons), `step_gauge_test.js` (step chips, SVG labels, Flat-table step column, manual formed-leg case), `streamlit_flat_roundtrip.js <dir>` (full Streamlit run: save bend, reload, load, persistence of K and offset, iframe height).
+Open the Flat tab before filling its inputs; open the `<details>` before touching K or calibration fields; allow ~3 s after a change for the auto tool pick. NaN console warnings from the profile preview with two blank legs also happen in the original – ignore.

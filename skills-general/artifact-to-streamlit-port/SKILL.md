@@ -63,4 +63,7 @@ Compare the original and the port headless on the same input: same results, then
 - First test only on an empty database *and* a fresh session; also test a **second visit** with stored data.
 - `NaN` in page state becomes `null` through JSON – harmless, but don't rely on it.
 - Two fire-and-forget saves in quick succession can overwrite each other (one component value per rerun) – keep them idempotent and debounced.
+- Check the artifact's HTML structure: unclosed `<div>`s can swallow later content (Bend Finder's `#savedCard` wrapped the whole page, so its "save everything" snapshot skipped every field). Fix the selector, and tell the user that records saved before the fix lack those fields.
+- Results that are re-rendered on every `change`/`blur` can swallow the first tap on a button inside them; cache the last HTML and only replace the DOM when it changed.
+- A dynamic input list inside a re-rendered block loses focus while typing; keep inputs in their own container and rebuild only when their structure changes.
 - Neon's default connection string may include `channel_binding=require`; `psycopg[binary]` handles it.

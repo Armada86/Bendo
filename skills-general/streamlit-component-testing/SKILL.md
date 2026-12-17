@@ -29,3 +29,10 @@ Edit the scripts: component name, element ids (`#out`, `#outTop`, `#t`, `#sbSave
 - Console errors like `ERR_TUNNEL_CONNECTION_FAILED` / "metrics config" come from Streamlit's telemetry being blocked by the sandbox proxy – ignore them.
 - Without `DATABASE_URL` the app uses the in-memory store, so this proves the Python ↔ page protocol, **not** the real Neon connection. Say so; ask the user to confirm "Connected to Neon" in the sidebar after deploying.
 - You cannot see the user's deployed app. If it misbehaves there, reproduce locally first; if you can't, ask for the Manage app → logs.
+
+## More traps found while testing a multi-tab page
+- Inputs on a hidden tab or inside a closed `<details>` cannot be filled: open the tab / summary first.
+- Wait ~3 s after a change when a tool pick or sequence search runs; read results only after that.
+- Test the page both as a plain `file://` build and inside Streamlit; and test the **unchanged default case** after every feature (same verdict as before).
+- Console "NaN" attribute errors from drawings with blank inputs may already exist in the original – compare with the baseline before blaming your change.
+- Example scripts for a tabbed page with a calibration box: `.claude/skills/bend-finder-flat-dimensions/scripts/` in the Bendo repo.
