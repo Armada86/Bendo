@@ -9,7 +9,7 @@ await pg.waitForTimeout(800);await f.fill('#fd_W','206.10');await pg.waitForTime
 await f.click('#tabBtnFD');await pg.waitForTimeout(600);
 const txt=()=>f.$eval('#fdOut',e=>e.innerText);
 let t=await txt();console.log('1) auto-radius warning shown:',/radius is a guess/.test(t),'|',(t.match(/0\.16 × V\d+ = [\d.]+ mm/)||[''])[0]);
-await f.fill('#fd_R','1.016');await pg.waitForTimeout(700);t=await txt();
+await f.evaluate(()=>{const e=document.getElementById('reqR');e.value='1.016';e.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(700);t=await txt();
 console.log('2) warning after typing radius:',/radius is a guess/.test(t));
 console.log('   gauges (R1.016):',(await f.$$eval('#fdOut .fdtbl:nth-of-type(1) tr',e=>e.slice(1).map(r=>r.innerText.replace(/\s+/g,' ')))).join(' || '));
 // calibration
@@ -26,7 +26,7 @@ console.log('6) B2 from edge 2:',(await co()).slice(300,900));
 // back to edge 1 and apply
 await f.selectOption('.cale[data-j="1"]','1');await f.fill('.calg[data-j="1"]','163.85');await pg.waitForTimeout(500);
 await f.click('#calApplyK');await pg.waitForTimeout(700);console.log('7) K stored:',await f.$eval('#fk_al',e=>e.value),'| calibration now says:',(await co()).slice(0,110));
-await f.click('#calApplyOff');await pg.waitForTimeout(700);console.log('8) offset field:',await f.$eval('#fd_off',e=>e.value));
+
 console.log('   gauges now:',(await f.$$eval('#fdOut .fdtbl:nth-of-type(1) tr',e=>e.slice(1).map(r=>r.innerText.replace(/\s+/g,' ')))).join(' || '));
 console.log('   note:',(await txt()).match(/Gauge offset[^\n]*/)?.[0]);
 console.log('   inputs still filled:',await f.$$eval('.calm',e=>e.map(x=>x.value).join(',')));

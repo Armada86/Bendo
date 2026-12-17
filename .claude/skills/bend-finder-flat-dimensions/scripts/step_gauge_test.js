@@ -9,7 +9,7 @@ await f.evaluate(()=>{rows=[{len:101.6,ang:null,io:'o'},{len:66.04,ang:90,io:'i'
 await pg.waitForTimeout(800);await f.fill('#fd_W','206.10');await pg.waitForTimeout(3500);
 const chips=async()=>(await f.$$eval('#out .bcard',cs=>cs.map(c=>[c.querySelector('h3')?.innerText,[...c.querySelectorAll('.chk-item')].filter(x=>/^(Back gauge)/.test(x.innerText)).map(x=>x.innerText.replace(/\s+/g,' '))])));
 console.log('A) R guess:',JSON.stringify(await chips()));
-await f.click('#tabBtnFD');await f.fill('#fd_R','1.016');await pg.waitForTimeout(500);await f.click('#tabBtnBF');await pg.waitForTimeout(3000);
+await f.click('#tabBtnFD');await f.evaluate(()=>{const e=document.getElementById('reqR');e.value='1.016';e.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(500);await f.click('#tabBtnBF');await pg.waitForTimeout(3000);
 console.log('B) R=1.016:',JSON.stringify(await chips()));
 console.log('   SVG labels:',await f.$$eval('#out svg text',e=>e.map(x=>x.textContent).filter(t=>/^(BG|SUPPORT) /.test(t))));
 await f.click('#tabBtnFD');await pg.waitForTimeout(500);

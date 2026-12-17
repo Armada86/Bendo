@@ -10,7 +10,7 @@ await f.fill('#fd_W','206.10');await pg.waitForTimeout(1500);
 const leg=()=>f.$$eval('.plen',e=>e.map(x=>x.value+(x.classList.contains('auto')?'*':'')).join(' , '));
 console.log('legs after width 206.10:',await leg());
 console.log('verdict:',(await f.$eval('#outTop',e=>e.innerText.slice(0,60))).replace(/\n/g,' | '));
-await f.click('#tabBtnFD');await pg.waitForTimeout(500);await f.fill('#fd_R','1.016');await pg.waitForTimeout(800);
+await f.click('#tabBtnFD');await pg.waitForTimeout(500);await f.evaluate(()=>{const e=document.getElementById('reqR');e.value='1.016';e.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(800);
 console.log('flat:',(await f.$eval('#fdOut .l-ok',e=>e.innerText)).replace(/\n/g,' '));
 const tb=await f.$$eval('#fdOut .fdtbl',ts=>ts.map(t=>[...t.querySelectorAll('tr')].map(r=>r.innerText.replace(/\s+/g,' ').trim()).join(' || ')));tb.forEach((t,i)=>console.log('T',i,t));
 await f.click('#tabBtnBF');await pg.waitForTimeout(300);

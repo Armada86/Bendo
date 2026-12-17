@@ -14,7 +14,7 @@ artifact by `skills-general/artifact-to-streamlit-port/reference/example_patch_f
 - Two tabs on top: **Bend Finder** | **Flat Dimensions**.
 - Profile table in Bend Finder: per row **Out/In** (is the typed length an outside or inside dimension; default Out) and **Crit** (critical dimension). Stored as `rows[i].io` (`'i'`) and `rows[i].crit`.
 - **Flat sheet width** (`#fd_W`, Profile section). Leave exactly one length empty → it is calculated and filled in green italic (`rows[i].auto`). All lengths filled → the width is only a check. Two or more empty → message.
-- Flat tab: radius `#fd_R` (blank → "Required inside radius" → else the guess 0.16·V of the die), gauge offset `#fd_off` (mm), K per material `#fk_ss|ms|al|br|bz|cu` (all start at 0.40), results (flat pattern SVG, back-gauge table, legs table with K-sensitivity of critical legs, Copy summary), and the **calibration box** (`#calBox`).
+- Inputs live in the Bend Finder tab, not the Flat tab: the radius is the "Required inside radius" box (blank → the guess 0.16·V of the die) and **K** is one box `#kShow` in section 1 · Material (it edits the K of the selected material; the six stored values are hidden inputs `#fk_ss|ms|al|br|bz|cu`, all start at 0.40, saved with the state; `syncK()` refreshes the box on material change and in `renderFD`). The Flat tab shows only the summary line, results (flat pattern SVG, back-gauge table, legs table with K-sensitivity of critical legs, Copy summary) and the **calibration box** (`#calBox`). There is no radius box and no gauge offset any more (the user decided the machine applies the gauge exactly; the model keeps `off:0`).
 - Bend Finder steps show the **real back gauge** chip; the SVG label "BG x mm" uses it.
 
 ## Geometry (all in mm internally; `fdModel()`)
@@ -28,13 +28,13 @@ Bend Finder's own engine ignores Out/In (lengths "as typed", sharp corners) – 
 Finger touches the back side: start of profile if "start at BACK", else the end.
 - No bend on that side formed yet → flat edge: gauge = edge→bend line (same as the Flat table).
 - Nearest formed bend on that side `v` → finger stops against its outside face: `|pos_v ∓ BA_v/2 − pos_j| + so_v` (≈70.0 mm for the 3-leg channel when bend 1 is formed first). Approximate for bends ≠ 90° (same outer-sharp assumption as `gaugeOf`).
-- Dial value = needed value − `#fd_off`. If the radius is the automatic guess the chip is amber.
+- Dial value = needed value (no gauge offset). If the radius is the automatic guess the chip is amber.
 - Bend Finder's old sharp number (`gaugeOf`) is only for the finger-collision drawing; do not show it as the dial value.
-- The Flat table's "Bend Finder step" column uses `lastPlan`; `calc()` calls `renderFD()` again at its end so it is never one calc behind. Typing in `fd_R`, `fd_off`, `fk_*` calls `later()` so the steps refresh.
+- The Flat table's "Bend Finder step" column uses `lastPlan`; `calc()` calls `renderFD()` again at its end so it is never one calc behind. Typing in `kShow` or `reqR` calls `later()` so the steps refresh.
 
 ## Calibration (`renderCal`)
 Inputs: measured leg lengths (each measured the way its Out/In says), real blank width, optionally the gauges used and from which edge.
-`K = ((W_blank − Σ(M_i − set_i)) / Σα − R) / t` for the radius in use. Landed bend position from the measured legs; offset δ per bend = landed − gauge (edge 1) or (W − landed) − gauge (edge 2). Constant (spread ≤ 0.3 mm) → "Use gauge offset" button, otherwise a warning. Buttons write `#fk_<mat>` / `#fd_off`, save, re-render, `later()`.
+`K = ((W_blank − Σ(M_i − set_i)) / Σα − R) / t` for the radius in use. Landed bend position from the measured legs; the per-bend offset δ (landed − gauge, edge 1 or edge 2) is only a diagnostic now – there is no button to apply it. "Use K" writes `#fk_<mat>`, saves, re-renders, `later()`.
 UI pattern: rows are rebuilt only when the signature (leg count, unit, Out/In) changes, so typing is never interrupted; results live in a separate `#calOut`.
 
 ## Regression numbers (channel from the user's drawing)

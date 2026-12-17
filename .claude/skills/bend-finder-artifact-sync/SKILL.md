@@ -25,7 +25,7 @@ General procedure: `skills-general/artifact-streamlit-sync`. Bend Finder specifi
 5. Tell the user what changed and where. If the artifact was edited meanwhile, merge – never overwrite.
 
 ## Flat Dimensions layer
-The tab, toggles, flat width, radius warning, gauge offset, calibration and per-step real gauge (plus the Save-bend fix `closest('#sbSaveBox')`) are applied by `skills-general/artifact-to-streamlit-port/reference/example_patch_flat_dimensions.py`:
+The tab, toggles, flat width, radius warning, K box in Material, calibration and per-step real gauge (plus the Save-bend fix `closest('#sbSaveBox')`) are applied by `skills-general/artifact-to-streamlit-port/reference/example_patch_flat_dimensions.py`:
 - artifact build: `python patch_flat.py orig.html artifact_new.html` (`orig.html` = the artifact source before this layer, version 1795119907-fe5d)
 - Streamlit build: `python patch_flat.py <(git show 803ade6:bend_component/index.html) bend_component/index.html`
 Every substitution asserts it matched exactly once. To change a Flat feature: edit the patch, rebuild **both**, test both (`bend-finder-flat-dimensions/scripts`), push `main`, republish the artifact.

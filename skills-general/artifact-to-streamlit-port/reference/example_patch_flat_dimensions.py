@@ -33,28 +33,24 @@ td.tg{width:1%;white-space:nowrap}
 """
 sub1('</style>', CSS + '</style>')
 
+KBOX = '<label>K-factor (for Flat Dimensions)<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label>'
+REQ = '<label>Required inside radius (<span class="uu">mm</span>) – optional<input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="not set"></label>'
+sub1(REQ, REQ + KBOX)
+sub1("SB_SKIP=new Set(['imp',", "SB_SKIP=new Set(['kShow','imp',")
 # ------------------------------------------------------------------ HTML: tab bar, wrappers, new tab
 FD_HTML = """
 <div id="tabFD" hidden>
 <div class="card c2">
 <h2>Flat dimensions</h2>
 <div class="note" id="fdInfo" style="margin-top:0"></div>
-<div class="grid" style="margin-top:8px">
-<label>Inside bend radius (<span class="uu">mm</span>)<input id="fd_R" type="text" inputmode="text" autocomplete="off" placeholder="blank = automatic"></label>
-<label>Gauge offset (mm) – optional<input id="fd_off" type="text" inputmode="text" autocomplete="off" placeholder="0"></label>
+<div id="fkStore" hidden>
+<input id="fk_ss" type="number" step="0.01" value="0.40">
+<input id="fk_ms" type="number" step="0.01" value="0.40">
+<input id="fk_al" type="number" step="0.01" value="0.40">
+<input id="fk_br" type="number" step="0.01" value="0.40">
+<input id="fk_bz" type="number" step="0.01" value="0.40">
+<input id="fk_cu" type="number" step="0.01" value="0.40">
 </div>
-<div class="note">Gauge offset: how much further from the edge the bend really lands than the back gauge reads (measured on a test piece; the calibration box below finds it for you). It is taken off every gauge value in the back gauge table. Always in mm.</div>
-<div class="note">Everything else comes from the Bend Finder tab (including the flat sheet width, in the Profile section): thickness, material, the legs, angles and directions, and the Out / In and Crit marks on each row. Radius: if left blank, the "Required inside radius" of the Bend Finder tab is used, and if that is blank too, the air-bend radius of the selected die (0.16 × V).</div>
-<details style="margin:10px 0 0"><summary>K-factor by material</summary>
-<div class="inner"><div class="grid g3">
-<label>Stainless<input id="fk_ss" type="number" step="0.01" value="0.40"></label>
-<label>Mild steel<input id="fk_ms" type="number" step="0.01" value="0.40"></label>
-<label>Aluminium<input id="fk_al" type="number" step="0.01" value="0.40"></label>
-<label>Brass<input id="fk_br" type="number" step="0.01" value="0.40"></label>
-<label>Bronze<input id="fk_bz" type="number" step="0.01" value="0.40"></label>
-<label>Custom<input id="fk_cu" type="number" step="0.01" value="0.40"></label>
-</div>
-<div class="note">The K used is the one for the material chosen in the Bend Finder tab. 0.40 is only a starting value – calibrate it against a real part (the distance between two bend lines on the CAD flat pattern) and type your value here.</div></div></details>
 </div>
 <div id="fdOut"></div>
 <details id="calBox" style="margin:12px 0 0"><summary>Calibrate from a measured part</summary>
@@ -94,16 +90,17 @@ sub1('class="plen" data-i="${i}"', 'class="plen${r.auto?\' auto\':\'\'}" data-i=
 # ------------------------------------------------------------------ hooks in the existing logic
 sub1("function calc(){\n  syncImp();\n  renderToolDiagram();",
      "function calc(){\n  syncImp();\n  renderToolDiagram();\n  try{fdAuto();renderFD()}catch(e){console.error(e)}")
-sub1("const FRACIDS=['t','L','reqR'];", "const FRACIDS=['t','L','reqR','fd_R','fd_W'];")
-sub1("'dh_H','mat','TS','sb'];", "'dh_H','mat','TS','sb','fk_ss','fk_ms','fk_al','fk_br','fk_bz','fk_cu','fd_off'];")
+sub1("const FRACIDS=['t','L','reqR'];", "const FRACIDS=['t','L','reqR','fd_W'];")
+sub1("'dh_H','mat','TS','sb'];", "'dh_H','mat','TS','sb','fk_ss','fk_ms','fk_al','fk_br','fk_bz','fk_cu'];")
 sub1("['t','L','reqR'].forEach(id=>{const v=num(id);if(v!==null)$(id).value=round(v*f,to)});",
-     "['t','L','reqR','fd_R','fd_W'].forEach(id=>{const v=num(id);if(v!==null)$(id).value=round(v*f,to)});")
+     "['t','L','reqR','fd_W'].forEach(id=>{const v=num(id);if(v!==null)$(id).value=round(v*f,to)});")
 sub1("['t','L','reqR'].forEach(id=>{const e=$(id);if(e)e.value=''});",
-     "['t','L','reqR','fd_R','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});")
+     "['t','L','reqR','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});")
 sub1("document.addEventListener('input',e=>{\n  if(e.target.id==='mat'",
-     "document.addEventListener('input',e=>{\n  if(e.target.closest&&e.target.closest('#tabFD')){try{renderFD();saveState();if(/^(fd_R|fd_off|fk_)/.test(e.target.id))later()}catch(x){console.error(x)}return}\n  if(e.target.classList&&e.target.classList.contains('plen')){const r=rows[+e.target.dataset.i];if(r)r.auto=false;e.target.classList.remove('auto')}\n  if(e.target.id==='mat'")
+     "document.addEventListener('input',e=>{\n  if(e.target.id==='kShow'){const el=$('fk_'+$('mat').value),v=parseFloat(e.target.value);if(el&&v>0&&v<1){el.value=e.target.value.trim();try{saveState();renderFD();later()}catch(x){console.error(x)}}return}\n  if(e.target.closest&&e.target.closest('#tabFD')){try{renderFD();saveState()}catch(x){console.error(x)}return}\n  if(e.target.classList&&e.target.classList.contains('plen')){const r=rows[+e.target.dataset.i];if(r)r.auto=false;e.target.classList.remove('auto')}\n  if(e.target.id==='mat'")
 sub1("document.addEventListener('change',e=>{\n  const t=e.target;\n",
      "document.addEventListener('change',e=>{\n  const t=e.target;\n"
+     "  if(t.id==='mat')setTimeout(()=>{try{syncK(true)}catch(x){}},0);\n"
      "  if(t.closest&&t.closest('#tabFD')){try{saveState()}catch(x){console.error(x)}return}\n")
 
 sub1("||e.closest('#savedCard')||", "||e.closest('#sbSaveBox')||")
@@ -141,9 +138,8 @@ function fdModel(){
   if(!(t>0))return {err:'Enter the thickness in the Material section (Bend Finder tab).'};
   const mat=$('mat').value,K=parseFloat($('fk_'+mat).value);
   if(!(K>0&&K<1))return {err:'Enter a K-factor between 0 and 1 for '+(FD_MATS[mat]||mat)+'.'};
-  let R,rsrc,rauto=false,rV=0;const rt=num('fd_R');
-  if(rt!==null&&rt>=0){R=rt*uf;rsrc='typed in this tab'}
-  else{const rq=num('reqR');
+  let R,rsrc,rauto=false,rV=0;
+  {const rq=num('reqR');
     if(rq!==null&&rq>=0){R=rq*uf;rsrc='the "Required inside radius" of the Bend Finder tab'}
     else{const V=num('V');R=V>0?0.16*V:0;rauto=true;rV=V;rsrc='the air-bend radius 0.16 × V'+(V>0?V:'?')+' of the selected die'}}
   const wt=num('fd_W'),Wt=(wt!==null&&wt>0)?wt*uf:null;
@@ -166,7 +162,7 @@ function fdModel(){
     return {i,io,crit:!!r.crit,D:r.len*uf,set:(i>0?sbk(i-1):0)+(i<n-1?sbk(i):0)};
   });
   const sumBA=B.reduce((a,b)=>a+b.BA,0),E=[];
-  if(rauto)E.push(`The inside radius is a guess: no radius was typed, so the air-bend value 0.16 × V${rV} = ${R.toFixed(2)} mm of the selected die is used. Your drawing or your real bend can have a different radius, and every gauge changes with it. Type the real radius in the box above, or calibrate from a measured part (below).`);
+  if(rauto)E.push(`The inside radius is a guess: no “Required inside radius” was typed, so the air-bend value 0.16 × V${rV} = ${R.toFixed(2)} mm of the selected die is used. Your drawing or your real bend can have a different radius, and every gauge changes with it. Type the real radius in “Required inside radius” (Material section, Bend Finder tab), or calibrate from a measured part (below).`);
   let solved=null;
   if(solveOn){
     let others=0;Lg.forEach((g,i)=>{if(i!==k)others+=g.D-g.set});
@@ -180,7 +176,7 @@ function fdModel(){
   for(let j=0;j<n-1;j++){acc+=Lg[j].s;pos.push(acc+B[j].BA/2);acc+=B[j].BA}
   const edges=[0].concat(pos,[W]);
   Lg.forEach((g,i)=>{g.span=edges[i+1]-edges[i];g.sens=(i>0?B[i-1].dBA/2:0)+(i<n-1?B[i].dBA/2:0)});
-  return {t,K,mat,R,rsrc,rauto,off:(parseFloat($('fd_off').value)||0),Wt,k,solveOn,solved,Lg,B,pos,W,sumBA,E,edges,L:(num('L')||0)*uf,n};
+  return {t,K,mat,R,rsrc,rauto,off:0,Wt,k,solveOn,solved,Lg,B,pos,W,sumBA,E,edges,L:(num('L')||0)*uf,n};
 }
 function fdSvg(m){
   const W=m.W,VW=1000,ml=40,mr=120,pw=VW-ml-mr,sc=pw/W,X=v=>ml+v*sc,y0=96,y1=300,yb1=190,yb2=214;
@@ -226,7 +222,8 @@ function fdSvg(m){
   }
   return `<svg viewBox="0 0 ${VW} ${yt+24}" role="img" aria-label="Flat pattern with bend lines and dimensions">${o}</svg>`;
 }
-function renderFD(){
+function syncK(f){const k=$('kShow'),el=$('fk_'+$('mat').value);if(k&&el&&(f||document.activeElement!==k))k.value=el.value}
+function renderFD(){syncK();
   const out=$('fdOut');if(!out)return;
   let m;try{m=fdModel()}catch(e){m={err:'Could not calculate: '+e.message}}
   if(m.err){fdText='';$('fdInfo').textContent='';fdLast=null;out.innerHTML=`<div class="card"><div class="note" style="margin-top:0">${m.err}</div></div>`;try{renderCal()}catch(x){console.error(x)}return}
@@ -234,7 +231,7 @@ function renderFD(){
   let h='',sum=`Flat dimensions – t ${fd2(m.t)} mm, ${FD_MATS[m.mat]||m.mat} K ${m.K}, inside radius ${m.R.toFixed(3)} mm\n`;
   h+=`<div class="verdict ${m.E.length?'v-warn':'v-ok'}">Flat blank ${fdMM(m.W)} wide${m.L>0?' × '+fdMM(m.L)+' long':''}<small>${m.E.length?m.E.length+' note'+(m.E.length>1?'s':'')+' below.':'Bend lines are the middle of each bend zone; the gauge is the distance from the sheet edge to the bend line (the V centre).'}</small></div>`;
   sum+=`Flat width ${fdMM(m.W)}${m.L>0?', length '+fdMM(m.L):''}\n`;
-  if(m.rauto)sum+=`NOTE: the inside radius is the automatic air-bend guess – type the real radius.\n`;
+  if(m.rauto)sum+=`NOTE: the inside radius is the automatic air-bend guess – type the real radius in “Required inside radius”.\n`;
   if(m.off)sum+=`Gauge offset ${m.off>0?'+':''}${fd2(m.off)} mm is taken off the dial values.\n`;
   m.E.forEach(x=>{h+=`<div class="chk-item l-warn"><b>⚠ Check</b><span class="m">${x}</span></div>`});
   if(m.solved){
@@ -296,7 +293,7 @@ function gaugeChip(g,sup){
   const where=g.via<0?`from edge ${g.edge} (the flat edge of the sheet)`:`to the outside face of the already formed bend ${g.via+1} (its leg stands there, so the finger stops against it)`;
   let msg=`<b>${fdMM(g.x)}</b> ${where}. Dial this value${sup?' (finger used as a support)':''}.`;
   if(g.off)msg+=` The gauge offset of ${g.off>0?'+':''}${fd2(g.off)} mm is already taken off.`;
-  if(g.rauto)msg+=` <b>Radius is a guess</b> (${g.R.toFixed(2)} mm, ${g.rsrc}) – type the real radius in the Flat Dimensions tab.`;
+  if(g.rauto)msg+=` <b>Radius is a guess</b> (${g.R.toFixed(2)} mm, ${g.rsrc}) – type the real radius in “Required inside radius” (Material section, Bend Finder tab).`;
   return `<div class="chk-item ${g.rauto?'l-warn':'l-ok'}"><b>Back gauge</b><span class="m">${msg}</span></div>`;
 }
 /* Calibration from a measured test piece.
@@ -342,7 +339,7 @@ function renderCal(){
   h+=`<table class="fdtbl" style="margin-top:8px"><tr><th>Bend</th><th>Planned (from edge 1)</th><th>Landed on your part (from edge 1)</th><th>Gauge you used (as from edge 1)</th><th>Offset (mm)</th></tr>${rows.join('')}</table>`;
   if(dl.length){
     const mean=dl.reduce((a,b)=>a+b,0)/dl.length,spread=Math.max(...dl)-Math.min(...dl);
-    if(spread<=0.3)h+=`<div class="chk-item l-ok"><b>✔ Constant offset</b><span class="m">Every bend landed ${mean>0?'':'-'}${fd2(Math.abs(mean))} mm ${mean>0?'further from':'closer to'} the edge than its gauge read. A back gauge offset of ${mean>0?'+':''}${fd2(mean)} mm explains it.</span></div><div class="btns"><button id="calApplyOff" class="pri sm" data-v="${mean.toFixed(2)}">Use gauge offset ${mean>0?'+':''}${fd2(mean)} mm</button></div>`;
+    if(spread<=0.3)h+=`<div class="chk-item l-ok"><b>✔ Constant offset</b><span class="m">Every bend landed ${mean>0?'':'-'}${fd2(Math.abs(mean))} mm ${mean>0?'further from':'closer to'} the edge than its gauge read. A back gauge offset of ${mean>0?'+':''}${fd2(mean)} mm explains it.</span></div>`;
     else h+=`<div class="chk-item l-warn"><b>⚠ Not constant</b><span class="m">The offsets differ by ${fd2(spread)} mm from bend to bend, so one gauge offset cannot explain them. Check which edge each gauge was measured from, whether the blank is square and whether the part sat against the finger.</span></div>`;
   }else h+='<div class="note">Enter the gauges you used to also see how far each bend line landed from its gauge.</div>';
   h+='<div class="note">Planned = from the typed legs and the K now in use. Landed = from your measured legs and the calibrated K. Offset > 0 means the bend landed further from the edge than the gauge read; dial = needed value − offset.</div>';
@@ -351,7 +348,6 @@ function renderCal(){
 $('calOut').addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.id==='calApplyK'){const el=$('fk_'+b.dataset.mat);if(el){el.value=b.dataset.k;saveState();renderFD();later()}}
-  else if(b.id==='calApplyOff'){$('fd_off').value=b.dataset.v;saveState();renderFD();later()}
 });
 /* a leg left empty + a flat sheet width: that leg is calculated and written into the table (marked .auto). Returns true if the table value changed. */
 function fdAuto(){
@@ -480,7 +476,7 @@ function pjOpened(key,name){pj.key=key;pj.name=name;pjSetBase(false);pjSetOpen(k
 /* an empty page for a new part (machine settings and the tool library stay) */
 function pjBlank(){
   $('mat').value='ss';const pr=PRESETS.ss;$('TS').value=pr.TS;$('sb').value=pr.sb;
-  ['t','L','reqR','fd_R','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});
+  ['t','L','reqR','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});
   rows=[{len:NaN,ang:null},{len:NaN,ang:NaN}];
   mode='auto';document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=(r.value===mode));
   supp={};suppUser={};selRow=-1;impDirty=false;
