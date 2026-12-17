@@ -101,7 +101,7 @@ sub1("['t','L','reqR'].forEach(id=>{const v=num(id);if(v!==null)$(id).value=roun
 sub1("['t','L','reqR'].forEach(id=>{const e=$(id);if(e)e.value=''});",
      "['t','L','reqR','fd_R','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});")
 sub1("document.addEventListener('input',e=>{\n  if(e.target.id==='mat'",
-     "document.addEventListener('input',e=>{\n  if(e.target.closest&&e.target.closest('#tabFD')){try{renderFD();saveState()}catch(x){console.error(x)}return}\n  if(e.target.classList&&e.target.classList.contains('plen')){const r=rows[+e.target.dataset.i];if(r)r.auto=false;e.target.classList.remove('auto')}\n  if(e.target.id==='mat'")
+     "document.addEventListener('input',e=>{\n  if(e.target.closest&&e.target.closest('#tabFD')){try{renderFD();saveState();if(/^(fd_R|fd_off|fk_)/.test(e.target.id))later()}catch(x){console.error(x)}return}\n  if(e.target.classList&&e.target.classList.contains('plen')){const r=rows[+e.target.dataset.i];if(r)r.auto=false;e.target.classList.remove('auto')}\n  if(e.target.id==='mat'")
 sub1("document.addEventListener('change',e=>{\n  const t=e.target;\n",
      "document.addEventListener('change',e=>{\n  const t=e.target;\n"
      "  if(t.closest&&t.closest('#tabFD')){try{saveState()}catch(x){console.error(x)}return}\n")
@@ -243,12 +243,13 @@ function renderFD(){
     sum+=`Leg ${m.solved.k+1} calculated from the flat width: ${fdMM(g.D)} ${g.io==='i'?'inside':'outside'}\n`;
   }
   h+=`<div class="card bcard"><h3>Flat pattern</h3>${fdSvg(m)}<div class="note">Edge 1 is the free end of leg 1 (first row of the table), edge 2 the end of the last leg. Shaded legs are critical.</div></div>`;
-  h+=`<div class="card bcard"><h3>Back gauge – edge to bend line</h3><table class="fdtbl"><tr><th>Bend</th><th>Bend allowance</th><th>From edge 1</th><th>From edge 2</th><th>From previous bend</th></tr>`;
+  h+=`<div class="card bcard"><h3>Back gauge – edge to bend line</h3><table class="fdtbl"><tr><th>Bend</th><th>Bend allowance</th><th>From edge 1</th><th>From edge 2</th><th>From previous bend</th><th>Bend Finder step</th></tr>`;
   sum+='\nBack gauge (edge to bend line):\n';
+  const stp=fdStepMap(m);
   m.B.forEach((b,j)=>{
     const prev=j>0?m.pos[j]-m.pos[j-1]:null;
-    h+=`<tr><td><b>B${j+1}</b> ${b.ang}° ${b.sign}</td><td>${fd2(b.BA)}</td><td>${fdCell(m.pos[j]-m.off)}</td><td>${fdCell(m.W-m.pos[j]-m.off)}</td><td>${prev===null?'–':fdCell(prev)}</td></tr>`;
-    sum+=`  B${j+1} (${b.ang}° ${b.sign}): ${fdMM(m.pos[j]-m.off)} from edge 1, ${fdMM(m.W-m.pos[j]-m.off)} from edge 2${prev===null?'':', '+fdMM(prev)+' from the previous bend'}\n`;
+    h+=`<tr><td><b>B${j+1}</b> ${b.ang}° ${b.sign}</td><td>${fd2(b.BA)}</td><td>${fdCell(m.pos[j]-m.off)}</td><td>${fdCell(m.W-m.pos[j]-m.off)}</td><td>${prev===null?'–':fdCell(prev)}</td><td>${stp[j]?`Step ${stp[j].k+1} · ${stp[j].g.via<0?'edge '+stp[j].g.edge:'formed bend '+(stp[j].g.via+1)} · <b>${fd2(stp[j].g.x)}</b>`:'–'}</td></tr>`;
+    sum+=`  B${j+1} (${b.ang}° ${b.sign}): ${fdMM(m.pos[j]-m.off)} from edge 1, ${fdMM(m.W-m.pos[j]-m.off)} from edge 2${prev===null?'':', '+fdMM(prev)+' from the previous bend'}${stp[j]?'; Bend Finder step '+(stp[j].k+1)+': dial '+fdMM(stp[j].g.x)+(stp[j].g.via<0?' from edge '+stp[j].g.edge:' to formed bend '+(stp[j].g.via+1)):''}\n`;
   });
   h+=`</table>${m.off?`<div class="note"><b>Gauge offset ${m.off>0?'+':''}${fd2(m.off)} mm is already taken off these dial values.</b> The bend lands that much further from the edge than the gauge reads.</div>`:''}<div class="note">Measure from the edge on the side the bend is formed from. For a critical leg between two bends, gauge both bends from the same edge so its size depends only on the spacing between the two bend lines.</div></div>`;
   h+=`<div class="card bcard"><h3>Legs</h3><table class="fdtbl"><tr><th>Leg</th><th>Typed dimension</th><th>Straight flat part</th><th>Bend line to bend line</th><th>If K is off by 0.05</th></tr>`;
@@ -265,6 +266,39 @@ $('fdOut').addEventListener('click',async e=>{
   if(e.target.id==='fdCopy'){const c=$('fdCopied');try{await navigator.clipboard.writeText(fdText);c.textContent='Copied.'}catch(x){c.textContent='Copy blocked here – select the text instead.'}}
 });
 
+
+/* ---------- real back gauge per Bend Finder step ----------
+   The finger touches the sheet on the BACK side of the bend (the start of the profile when "start at BACK", the end otherwise).
+   If no bend on that side is formed yet it touches the flat edge of the blank: gauge = edge to bend line (the Flat Dimensions number).
+   If a bend on that side is already formed (nearest one wins) the leg stands up there and the finger stops against its outside face:
+   gauge = flat distance to the tangent point of that bend + its outside setback (R+t)·tan(α/2). */
+function fdSafe(){try{const m=fdModel();return m.err?null:m}catch(e){return null}}
+function realGauge(idx,mask,fl,m){
+  if(!m||!m.pos||idx<0||idx>=m.B.length)return null;
+  const n1=m.B.length,formed=k=>(mask>>k)&1;
+  let x,edge=0,via=-1;
+  if(fl){
+    for(let k=idx-1;k>=0;k--)if(formed(k)){via=k;break}
+    if(via<0){x=m.pos[idx];edge=1}else x=m.pos[idx]-(m.pos[via]+m.B[via].BA/2)+m.B[via].so;
+  }else{
+    for(let k=idx+1;k<n1;k++)if(formed(k)){via=k;break}
+    if(via<0){x=m.W-m.pos[idx];edge=2}else x=(m.pos[via]-m.B[via].BA/2)-m.pos[idx]+m.B[via].so;
+  }
+  return {x:x-m.off,edge,via,off:m.off,rauto:m.rauto,R:m.R,rsrc:m.rsrc};
+}
+function fdStepMap(m){
+  const out={};let mask=0;
+  if(!m||!lastPlan||!lastPlan.order)return out;
+  lastPlan.order.forEach((i,k)=>{const g=realGauge(i,mask,lastPlan.side[k],m);if(g)out[i]={k,g};mask|=1<<i});
+  return out;
+}
+function gaugeChip(g,sup){
+  const where=g.via<0?`from edge ${g.edge} (the flat edge of the sheet)`:`to the outside face of the already formed bend ${g.via+1} (its leg stands there, so the finger stops against it)`;
+  let msg=`<b>${fdMM(g.x)}</b> ${where}. Dial this value${sup?' (finger used as a support)':''}.`;
+  if(g.off)msg+=` The gauge offset of ${g.off>0?'+':''}${fd2(g.off)} mm is already taken off.`;
+  if(g.rauto)msg+=` <b>Radius is a guess</b> (${g.R.toFixed(2)} mm, ${g.rsrc}) – type the real radius in the Flat Dimensions tab.`;
+  return `<div class="chk-item ${g.rauto?'l-warn':'l-ok'}"><b>Back gauge</b><span class="m">${msg}</span></div>`;
+}
 /* Calibration from a measured test piece.
    Width identity:  blank = Σ(measured leg − its bend setbacks) + Σ bend allowance,  bend allowance = α·(R + K·t)  → solve K for the radius in use.
    Real bend-line position from edge 1 = Σ straight parts up to the bend + earlier bend allowances + half its own. */
@@ -316,8 +350,8 @@ function renderCal(){
 }
 $('calOut').addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button');if(!b)return;
-  if(b.id==='calApplyK'){const el=$('fk_'+b.dataset.mat);if(el){el.value=b.dataset.k;saveState();renderFD()}}
-  else if(b.id==='calApplyOff'){$('fd_off').value=b.dataset.v;saveState();renderFD()}
+  if(b.id==='calApplyK'){const el=$('fk_'+b.dataset.mat);if(el){el.value=b.dataset.k;saveState();renderFD();later()}}
+  else if(b.id==='calApplyOff'){$('fd_off').value=b.dataset.v;saveState();renderFD();later()}
 });
 /* a leg left empty + a flat sheet width: that leg is calculated and written into the table (marked .auto). Returns true if the table value changed. */
 function fdAuto(){
@@ -336,6 +370,23 @@ function fdAuto(){
 }
 
 """
+sub1("function drawStage(p,idx,r){", "function drawStage(p,idx,r,real){")
+sub1("${(gauT?gauT.x:gx).toFixed(1)} mm</text>", "${(real?real.x:(gauT?gauT.x:gx)).toFixed(1)} mm</text>")
+sub1("""  res.forEach((s,k)=>{
+    const p=s.p;
+    const {r,alt,idx,fl}=s,b=p.bends[idx];""", """  const fdm=fdSafe();
+  res.forEach((s,k)=>{
+    const p=s.p;
+    const {r,alt,idx,fl}=s,b=p.bends[idx];
+    const rg=realGauge(idx,s.mask,fl,fdm);""")
+sub1("""start at ${sideName(fl)}</h3>`;
+    if(multi)""", """start at ${sideName(fl)}</h3>`;
+    if(rg)h+=gaugeChip(rg,!!supp[idx]);
+    if(multi)""")
+sub1("h+=fingerSeg(idx,sideSeg)+drawStage(p,idx,r)+", "h+=fingerSeg(idx,sideSeg)+drawStage(p,idx,r,rg)+")
+sub1(r"""finger as ${supp[idx]?'support':'back gauge'}\n`;""", r"""finger as ${supp[idx]?'support':'back gauge'}\n`;
+    if(rg)sum+=`  Back gauge: dial ${fdMM(rg.x)} ${rg.via<0?'from edge '+rg.edge:'to the outside of formed bend '+(rg.via+1)}${rg.rauto?' (radius is a guess)':''}\n`;""")
+sub1("lastSummary=sum;", "lastSummary=sum;\n  try{renderFD()}catch(e){console.error(e)}")
 sub1('/* ---------- events ---------- */', JS + '/* ---------- events ---------- */')
 
 open(dst, 'w', encoding='utf-8').write(s)
