@@ -52,6 +52,9 @@ if ss.get("loaded_ws") != ws:
     ss["loaded_ws"] = ws
     ss["resp"] = None
     ss["last_id"] = None
+    # the project named in the page address (?project=<key>) is reopened when the page first loads
+    ss["open_init"] = st.query_params.get("project", "") if not ss.get("ws_seen") else ""
+    ss["ws_seen"] = True
 
 
 def handle(req):
@@ -75,6 +78,12 @@ def handle(req):
             store.delete_bend(ws, p["key"])
             ss["store"]["bends"] = store.list_bends(ws)
             return {"id": rid}
+        if kind == "set_open":  # remember the open project in the page address, so a reload reopens it
+            if p.get("key"):
+                st.query_params["project"] = p["key"]
+            elif "project" in st.query_params:
+                del st.query_params["project"]
+            return {"id": rid}
         return {"id": rid, "error": f"unknown request {kind}"}
     except Exception as e:  # sent back to the page and shown there
         return {"id": rid, "error": str(e)}
@@ -83,6 +92,7 @@ def handle(req):
 req = bend_finder(
     store=ss["store"],
     aiEnabled=False,
+    openKey=ss.get("open_init", ""),
     resp=ss.get("resp"),
     key=f"bf-{ws}",
     default=None,

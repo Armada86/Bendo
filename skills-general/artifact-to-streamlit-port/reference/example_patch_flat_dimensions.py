@@ -389,5 +389,210 @@ sub1(r"""finger as ${supp[idx]?'support':'back gauge'}\n`;""", r"""finger as ${s
 sub1("lastSummary=sum;", "lastSummary=sum;\n  try{renderFD()}catch(e){console.error(e)}")
 sub1('/* ---------- events ---------- */', JS + '/* ---------- events ---------- */')
 
+# ------------------------------------------------------------------ Projects menu (file management) above the two tabs
+# Replaces the old New / Save bend / Load bend buttons that sat inside the Bend Finder tab.
+PJ_HTML = """<div class="card" id="pjBar">
+<div class="pjhead"><b>Projects</b><span id="pjName" class="pjname none">No project open</span><span id="pjDirty" class="pjdirty" hidden>● unsaved changes</span></div>
+<div class="pjbtns"><button id="pjNew">New</button><button id="pjSave" class="pri">Save</button><button id="pjLoad">Load</button><button id="pjRename" disabled>Rename</button><button id="pjDelete" disabled>Delete</button></div>
+<div class="note" id="sbMsg" role="status"></div>
+</div>
+<div id="pjModal" hidden><div class="pjbox" role="dialog" aria-modal="true" aria-labelledby="pjTitle"><h3 id="pjTitle"></h3><div id="pjBody"></div></div></div>
+"""
+PJ_CSS = """
+.pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
+.pjdirty{color:var(--warn);font-size:13px;font-weight:600}
+.pjbtns{display:flex;gap:8px;flex-wrap:wrap}
+#pjBar{margin-bottom:10px}
+#pjModal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;padding:16px;z-index:50;overflow:auto}
+#pjModal[hidden]{display:none}
+.pjbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;max-width:520px;width:100%;margin-top:40px}
+.pjbox h3{margin:0 0 10px;font-size:16px}
+.pjerr{color:var(--fail);font-size:13px;margin-top:6px}
+.pjrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pjrow .nm{flex:1;min-width:0;word-break:break-word}.pjrow .nm small{display:block;color:var(--mute);font-size:11px}
+"""
+sub1('<div class="tabbar">', PJ_HTML + '<div class="tabbar">')
+sub1('</style>\n</head>', PJ_CSS + '</style>\n</head>')
+mm = re.search(r'<div class="btns" style="margin-top:0"><button id="sbNew">.*?<div class="note" id="sbMsg"></div>\n', s, re.S)
+assert mm
+s = s[:mm.start()] + s[mm.end():]
+
+# storage adapters differ between the two builds
+if 'const SB_LOCAL' in s:      # artifact: this device + the signed-in artifact database
+    PJ_STORE = r"""
+async function pjPut(k,rec){const loc=sbLocalAll();loc[k]=rec;const okL=sbLocalPut(loc);let okD=false;
+  if(sbDb){try{await sbDb.collection(sbCol).doc(k).set(rec);okD=true}catch(e){}}
+  if(!okD&&!okL)throw new Error('could not save here')}
+async function pjDel(k){const loc=sbLocalAll();delete loc[k];sbLocalPut(loc);
+  if(sbDb){try{await sbDb.collection(sbCol).doc(k).delete()}catch(e){}}}
+function pjSetOpen(k){}
+"""
+else:                          # Streamlit component: Neon through the bridge
+    PJ_STORE = r"""
+async function pjPut(k,rec){await rpc('save_bend',{key:k,rec},true)}
+async function pjDel(k){await rpc('delete_bend',{key:k},true)}
+function pjSetOpen(k){try{rpc('set_open',{key:k||''},false)}catch(e){}}
+"""
+
+PJ_JS = r"""
+/* ---------- Projects menu (file management): New / Save / Load / Rename / Delete, above the two tabs ----------
+   A project = the whole page (material, profile, tools, sequence, Flat settings) saved under a name. Names are unique,
+   case-insensitive (the key is the lower-case name). New / Load ask before throwing away unsaved changes. */
+const pj={key:null,name:'',sig:null,at0:0};
+let pjFT=null;
+const PJ_NOSIG=new Set(['selP','selD','selH','selDH','p_ang','p_H','p_max','V','d_ang','d_H','d_max','ph_H','dh_H']);
+function pjSig(){
+  const s=sbSnapshot(),f={};
+  Object.keys(s.f).forEach(k=>{if(!PJ_NOSIG.has(k))f[k]=s.f[k]});
+  return JSON.stringify([s.unit,f,s.rows.map(r=>[isNaN(r.len)?null:r.len,isNaN(r.ang)?null:r.ang,r.io==='i'?1:0,r.crit?1:0])]);
+}
+const pjDirty=()=>pj.sig!==null&&pjSig()!==pj.sig;
+function pjSetBase(now){if(now){pj.sig=pjSig();pj.at0=0}else{pj.sig=null;pj.at0=Date.now()}}
+function pjRefresh(){
+  const n=$('pjName');n.textContent=pj.key?pj.name:'No project open';n.className='pjname'+(pj.key?'':' none');
+  $('pjDirty').hidden=!pjDirty();$('pjRename').disabled=!pj.key;$('pjDelete').disabled=!pj.key;
+}
+function pjTick(){
+  if(pj.sig===null){
+    if(typeof __booted!=='undefined'&&!__booted)return;
+    if(!pj.at0)pj.at0=Date.now();
+    if(Date.now()-pj.at0>2500){pj.sig=pjSig();pj.at0=0}
+  }
+  pjRefresh();
+}
+setInterval(()=>{try{pjTick()}catch(e){}},1200);
+function pjFlash(t,bad){const e=$('sbMsg');e.textContent=t;e.className='note'+(bad?' pjerr':'');clearTimeout(pjFT);pjFT=setTimeout(()=>{e.textContent=''},9000)}
+function h(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
+function pjDialog(title){$('pjTitle').textContent=title;const b=$('pjBody');b.innerHTML='';$('pjModal').hidden=false;return b}
+function pjClose(){$('pjModal').hidden=true;$('pjBody').innerHTML=''}
+$('pjModal').addEventListener('click',e=>{if(e.target.id==='pjModal')pjClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pjModal').hidden)pjClose()});
+/* the checkbox that must be ticked before unsaved changes are thrown away */
+function pjDiscard(b,btns){
+  if(!pjDirty())return;
+  const cb=h('input',{type:'checkbox'});
+  btns.forEach(x=>{x.disabled=true});
+  cb.onchange=()=>btns.forEach(x=>{x.disabled=!cb.checked});
+  b.append(h('label',{className:'chk'},cb,'Discard the unsaved changes of the current project'));
+}
+function pjOpened(key,name){pj.key=key;pj.name=name;pjSetBase(false);pjSetOpen(key);pjRefresh()}
+/* an empty page for a new part (machine settings and the tool library stay) */
+function pjBlank(){
+  $('mat').value='ss';const pr=PRESETS.ss;$('TS').value=pr.TS;$('sb').value=pr.sb;
+  ['t','L','reqR','fd_R','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});
+  rows=[{len:NaN,ang:null},{len:NaN,ang:NaN}];
+  mode='auto';document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=(r.value===mode));
+  supp={};suppUser={};selRow=-1;impDirty=false;
+  const im=$('imp');if(im)im.value='';
+  drawBlob=null;const dg=$('drawGo');if(dg)dg.disabled=true;const dp=$('drawPrev');if(dp){dp.style.display='none';dp.removeAttribute('src')}const dm=$('drawMsg');if(dm)dm.textContent='';
+  resetManual();renderProfile();calc();
+}
+function pjNameField(b,val){
+  const inp=h('input',{type:'text',value:val||'',placeholder:'Name, e.g. Job 1234 bracket'}),err=h('div',{className:'pjerr'});
+  b.append(h('label',{},'Name',inp),err);return {inp,err};
+}
+/* New */
+function pjNewDialog(){
+  const b=pjDialog('New project'),{inp,err}=pjNameField(b,'');
+  const go=h('button',{className:'pri',textContent:'Create'}),cn=h('button',{textContent:'Cancel',onclick:pjClose});
+  b.append(h('div',{className:'btns'},go,cn));pjDiscard(b,[go]);
+  go.onclick=async()=>{
+    const name=inp.value.trim();if(!name){err.textContent='Type a name first.';return}
+    const k=sbKey(name),all=await sbAll();
+    if(all[k]){err.textContent='A project with this name already exists.';return}
+    pjBlank();
+    try{await pjPut(k,{name,at:Date.now(),state:sbSnapshot()})}catch(e){err.textContent='Could not save: '+((e&&e.message)||'');return}
+    pjClose();pjOpened(k,name);pj.sig=pjSig();pj.at0=0;pjFlash(`Created “${name}”.`);
+    const e0=document.querySelector('.plen[data-i="0"]');if(e0)e0.focus();
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!go.disabled)go.click()});setTimeout(()=>inp.focus(),30);
+}
+/* Save: into the open project; with none open it asks for a name first */
+async function pjSave(){
+  if(!pj.key){pjSaveAsDialog();return}
+  try{await pjPut(pj.key,{name:pj.name,at:Date.now(),state:sbSnapshot()})}catch(e){pjFlash('Could not save: '+((e&&e.message)||''),true);return}
+  pj.sig=pjSig();pj.at0=0;pjRefresh();pjFlash(`Saved “${pj.name}”.`);
+}
+function pjSaveAsDialog(){
+  const b=pjDialog('Save project'),p=readParams();
+  const {inp,err}=pjNameField(b,`${rows.length-1} bends · ${p.t} ${curUnit} · ${sel.punch} / ${sel.die}`);
+  const go=h('button',{className:'pri',textContent:'Save'}),cn=h('button',{textContent:'Cancel',onclick:pjClose});
+  b.append(h('div',{className:'btns'},go,cn));
+  go.onclick=async()=>{
+    const name=inp.value.trim();if(!name){err.textContent='Type a name first.';return}
+    const k=sbKey(name),all=await sbAll();
+    if(all[k]){err.textContent='A project with this name already exists. Load it, or pick another name.';return}
+    try{await pjPut(k,{name,at:Date.now(),state:sbSnapshot()})}catch(e){err.textContent='Could not save: '+((e&&e.message)||'');return}
+    pjClose();pjOpened(k,name);pj.sig=pjSig();pj.at0=0;pjFlash(`Saved “${name}”.`);
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});setTimeout(()=>{inp.focus();inp.select()},30);
+}
+/* Load */
+async function pjLoadDialog(){
+  const b=pjDialog('Load project');b.append(h('div',{className:'note'},'Loading…'));
+  const all=await sbAll(),ks=Object.keys(all).sort((a,c)=>(all[c].at||0)-(all[a].at||0));
+  b.innerHTML='';
+  if(!ks.length){b.append(h('div',{className:'note'},'There are no projects yet.'),h('div',{className:'btns'},h('button',{textContent:'Close',onclick:pjClose})));return}
+  const btns=[];
+  ks.forEach(k=>{
+    const r=all[k],nm=h('div',{className:'nm'},r.name||k),sm=h('small',{},new Date(r.at||0).toLocaleString()+' · '+(r.where||''));nm.append(sm);
+    const lb=h('button',{className:'sm pri',textContent:'Load'});btns.push(lb);
+    lb.onclick=()=>{try{sbApply(r.state)}catch(e){pjFlash('That project could not be loaded.',true);pjClose();return}
+      pjClose();pjOpened(k,r.name||k);pjFlash(`Opened “${r.name||k}”.`)};
+    b.append(h('div',{className:'pjrow'},nm,lb));
+  });
+  b.append(h('div',{className:'btns'},h('button',{textContent:'Cancel',onclick:pjClose})));
+  pjDiscard(b,btns);
+}
+/* Rename: only the name changes (the saved content is untouched, unsaved page changes stay unsaved) */
+function pjRenameDialog(){
+  if(!pj.key)return;
+  const b=pjDialog('Rename project'),{inp,err}=pjNameField(b,pj.name);
+  const go=h('button',{className:'pri',textContent:'Rename'}),cn=h('button',{textContent:'Cancel',onclick:pjClose});
+  b.append(h('div',{className:'btns'},go,cn));
+  go.onclick=async()=>{
+    const name=inp.value.trim();if(!name){err.textContent='Type a name first.';return}
+    if(name===pj.name){err.textContent='That is already the name.';return}
+    const nk=sbKey(name),all=await sbAll();
+    if(all[nk]&&nk!==pj.key){err.textContent='Another project already has this name.';return}
+    const old=all[pj.key];if(!old||!old.state){err.textContent='The open project no longer exists. Save it again.';return}
+    try{await pjPut(nk,{name,at:old.at||Date.now(),state:old.state});if(nk!==pj.key)await pjDel(pj.key)}catch(e){err.textContent='Could not rename: '+((e&&e.message)||'');return}
+    const was=pj.name;pj.key=nk;pj.name=name;pjSetOpen(nk);pjClose();pjRefresh();pjFlash(`Renamed “${was}” to “${name}”.`);
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});setTimeout(()=>{inp.focus();inp.select()},30);
+}
+/* Delete */
+function pjDeleteDialog(){
+  if(!pj.key)return;
+  const b=pjDialog('Delete project');
+  b.append(h('div',{},'Delete ',h('b',{},pj.name),'? This cannot be undone.'));
+  const go=h('button',{className:'pri',textContent:'Delete'}),cn=h('button',{textContent:'Cancel',onclick:pjClose}),err=h('div',{className:'pjerr'});
+  b.append(err,h('div',{className:'btns'},go,cn));
+  go.onclick=async()=>{
+    const was=pj.name;
+    try{await pjDel(pj.key)}catch(e){err.textContent='Could not delete: '+((e&&e.message)||'');return}
+    pj.key=null;pj.name='';pjSetOpen('');pjClose();pjBlank();pjSetBase(false);pjRefresh();pjFlash(`Deleted “${was}”.`);
+  };
+}
+$('pjNew').onclick=pjNewDialog;$('pjSave').onclick=pjSave;$('pjLoad').onclick=pjLoadDialog;$('pjRename').onclick=pjRenameDialog;$('pjDelete').onclick=pjDeleteDialog;
+/* reopen the project named in the page address (Streamlit only: the server passes it in as ARGS.openKey) */
+window.__pjOpenArg=async()=>{
+  const k=(typeof ARGS!=='undefined'&&ARGS&&ARGS.openKey)||'';if(!k)return;
+  const all=await sbAll(),r=all[k];
+  if(!r||!r.state){pjSetOpen('');return}
+  try{sbApply(r.state);pjOpened(k,r.name||k);pjFlash(`Opened “${r.name||k}”.`)}catch(e){pjSetOpen('')}
+};
+"""
+
+a = s.index("$('sbSave').onclick=()=>{")
+endk = """  const e=document.querySelector('.plen[data-i="0"]');if(e)e.focus();\n};\n"""
+b = s.index(endk, a) + len(endk)
+s = s[:a] + PJ_STORE + PJ_JS + s[b:]
+if 'if(!__booted){__booted=true;window.__boot()}' in s:
+    sub1('if(!__booted){__booted=true;window.__boot()}', 'if(!__booted){__booted=true;window.__boot();try{window.__pjOpenArg&&window.__pjOpenArg()}catch(e){console.error(e)}}')
+for old in ("getElementById('sbSave')", "$('sbSave')", "$('sbNew')", "$('sbLoad')", "$('sbList')", "$('sbSaveBox')", "$('sbName')"):
+    assert old not in s, old
+
 open(dst, 'w', encoding='utf-8').write(s)
 print('ok', len(s), 'closed extra divs:', unclosed)

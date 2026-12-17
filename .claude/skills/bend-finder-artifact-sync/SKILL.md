@@ -36,3 +36,9 @@ Both now carry all of it (artifact version 109, `main` aff2155 at the time of wr
 - A publish is refused until the live version counts as viewed; the refusal prints a diff (lines the live page has that yours lacks). If those are only the lines your patch replaces, republish – if the identical content is refused again, publish a byte-identical **copy under a new file name** with the same `url`.
 
 Baseline: at the first port the artifact (updated 2026-11-19) and `main` differed only by plumbing.
+
+## Projects menu (file management)
+A "Projects" bar sits ABOVE the Bend Finder / Flat Dimensions tabs: New, Save, Load, Rename, Delete, the open project's name and an "unsaved changes" marker. It replaces the old New / Save bend / Load bend buttons and is built by the same patch script (`PJ_HTML`, `PJ_JS`) for both builds, so logic and dashboard stay identical.
+- A project is a saved bend record (`name`, `at`, `state`); names are unique case-insensitively (key = `sbKey(name)`). New and Load ask before discarding unsaved changes; Rename keeps the content and only changes the name; Delete cannot be undone.
+- Platform difference (the only one): `pjPut/pjDel/pjSetOpen`. Streamlit saves to Neon via `save_bend`/`delete_bend` and writes `?project=<key>` to the page address (`set_open` in `app.py`, passed back as `openKey`), so a reload reopens the project. The artifact stores in browser + artifact db and has no reopen.
+- Tests: `scripts/projects_menu_test.js` (either build via file://) and `scripts/streamlit_projects_test.js` (running app).
