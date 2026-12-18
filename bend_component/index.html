@@ -104,7 +104,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 #pjBar{margin-bottom:10px}
 #pjModal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;padding:16px;z-index:50;overflow:auto}
 #pjModal[hidden]{display:none}
-.pjbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;max-width:520px;width:100%;margin-top:40px}
+.pjbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;max-width:520px;width:100%;margin-top:40px;max-height:calc(100vh - 90px);overflow:auto}
 .pjbox h3{margin:0 0 10px;font-size:16px}
 .pjerr{color:var(--fail);font-size:13px;margin-top:6px}
 .pjrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
@@ -2237,8 +2237,8 @@ function pjTick(){
 setInterval(()=>{try{pjTick()}catch(e){}},1200);
 function pjFlash(t,bad){const e=$('sbMsg');e.textContent=t;e.className='note'+(bad?' pjerr':'');clearTimeout(pjFT);pjFT=setTimeout(()=>{e.textContent=''},9000)}
 function h(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
-function pjDialog(title){$('pjTitle').textContent=title;const b=$('pjBody');b.innerHTML='';$('pjModal').hidden=false;return b}
-function pjClose(){$('pjModal').hidden=true;$('pjBody').innerHTML=''}
+function pjDialog(title){document.body.style.minHeight='700px';$('pjTitle').textContent=title;const b=$('pjBody');b.innerHTML='';$('pjModal').hidden=false;return b}
+function pjClose(){document.body.style.minHeight='';$('pjModal').hidden=true;$('pjBody').innerHTML=''}
 $('pjModal').addEventListener('click',e=>{if(e.target.id==='pjModal')pjClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pjModal').hidden)pjClose()});
 /* the checkbox that must be ticked before unsaved changes are thrown away */

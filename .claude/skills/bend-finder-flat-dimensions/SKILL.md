@@ -57,3 +57,6 @@ Open the Flat tab before filling its inputs; open the `<details>` before touchin
 
 ## Nothing shows until a project is open
 A fresh page (and a page after Delete) shows only the title and the Projects bar: `<body class="nopj">` plus the CSS rule `body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important}`. `pjRefresh()` toggles the class from `pj.key`, disables Save and Export PDF while no project is open, and re-runs `calc()` / `renderFD()` when the page is revealed (SVG measuring does not work while hidden). Tests that type into fields must open a project first, e.g. `evaluate(()=>pjOpened('t','T'))`; see `scripts/only_menu_when_no_project_test.js`.
+
+## Dialogs inside the Streamlit iframe
+The Projects dialog is `position:fixed` inside the component iframe, whose height follows the page. With nothing shown but the menu the iframe is only ~230 px tall and the dialog was clipped. `pjDialog()` therefore sets `document.body.style.minHeight='700px'` while a dialog is open and `pjClose()` clears it; `.pjbox` scrolls inside itself (`max-height:calc(100vh - 90px)`). Test: `scripts/streamlit_modal_phone_test.js`.
