@@ -1074,7 +1074,7 @@ function calc(){
     out.innerHTML=`<div class="card"><div class="note" style="margin-top:0">Fill in the profile above – still missing: ${missing.join(', ')}. Delete (✕) any rows you don't need or add more. Results appear here as soon as every row is filled.</div></div>`;
     return;
   }
-  if(errs.length){setSug(false);$('seq').innerHTML='';out.innerHTML=`<div class="err">${errs.join('<br>')}</div>`;lastSummary='';return}
+  if(errs.length){try{drawProfile(Object.assign({},p,{t:p.t>0?p.t:2}))}catch(e){$('preview').innerHTML=''}setSug(false);$('seq').innerHTML='';out.innerHTML=`<div class="err">${errs.join('<br>')}</div>`;lastSummary='';return}
   drawProfile(p);
   const n=p.bends.length;
   setSug(n<=10,n>10?'Tool suggestions handle up to 10 bends.':'');

@@ -599,6 +599,9 @@ a = s.index("$('sbSave').onclick=()=>{")
 endk = """  const e=document.querySelector('.plen[data-i="0"]');if(e)e.focus();\n};\n"""
 b = s.index(endk, a) + len(endk)
 s = s[:a] + PJ_STORE + PJ_JS + s[b:]
+# the profile diagram only needs legs and angles: draw it even while thickness / bend length are still missing
+sub1("  if(errs.length){setSug(false);$('seq').innerHTML='';out.innerHTML=`<div class=\"err\">",
+     "  if(errs.length){try{drawProfile(Object.assign({},p,{t:p.t>0?p.t:2}))}catch(e){$('preview').innerHTML=''}setSug(false);$('seq').innerHTML='';out.innerHTML=`<div class=\"err\">")
 # the page opens blank: no sample part, no project (machine settings, material preset and tools are kept)
 sub1("renderProfile();\ncalc();\n$('autoKeep').addEventListener('change'", "pjBlank(true);\n$('autoKeep').addEventListener('change'")
 for old in ("getElementById('sbSave')", "$('sbSave')", "$('sbNew')", "$('sbLoad')", "$('sbList')", "$('sbSaveBox')", "$('sbName')"):
