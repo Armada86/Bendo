@@ -65,7 +65,9 @@ def handle(req):
             return {"id": rid}
         if kind == "list_bends":
             ss["store"]["bends"] = store.list_bends(ws)
-            return {"id": rid}
+            return {"id": rid, "bends": ss["store"]["bends"]}
+        if kind == "get_bend":
+            return {"id": rid, "rec": store.get_bend(ws, p["key"])}
         if kind == "save_bend":
             rec = p["rec"]
             store.save_bend(ws, p["key"], rec["name"], int(rec["at"]), rec["state"])

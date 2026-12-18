@@ -424,11 +424,20 @@ async function pjPut(k,rec){const loc=sbLocalAll();loc[k]=rec;const okL=sbLocalP
 async function pjDel(k){const loc=sbLocalAll();delete loc[k];sbLocalPut(loc);
   if(sbDb){try{await sbDb.collection(sbCol).doc(k).delete()}catch(e){}}}
 function pjSetOpen(k){}
+function pjFast(){return null}
+async function pjFresh(){return sbAll()}
+async function pjRec(k){const r=(await sbAll())[k];if(!r||!r.state)throw new Error('not found');return r}
 """
 else:                          # Streamlit component: Neon through the bridge
     PJ_STORE = r"""
-async function pjPut(k,rec){await rpc('save_bend',{key:k,rec},true)}
-async function pjDel(k){await rpc('delete_bend',{key:k},true)}
+/* the list (key, name, time – no page content) is kept in the page, so the Load list opens instantly; the page content of one project is fetched only when it is opened */
+let pjMap=null;
+const pjMapOf=a=>{const m={};(a||[]).forEach(r=>{m[r.key]={key:r.key,name:r.name,at:r.at,where:'database'}});return m};
+function pjFast(){if(!pjMap)pjMap=pjMapOf(ARGS.store.bends);return pjMap}
+async function pjFresh(){try{const r=await rpc('list_bends',{},true);pjMap=pjMapOf(r.bends)}catch(e){pjFast()}return pjMap}
+async function pjRec(k){const r=await rpc('get_bend',{key:k},true);if(!r.rec||!r.rec.state)throw new Error('not found');return r.rec}
+async function pjPut(k,rec){await rpc('save_bend',{key:k,rec},true);pjFast()[k]={key:k,name:rec.name,at:rec.at,where:'database'}}
+async function pjDel(k){await rpc('delete_bend',{key:k},true);delete pjFast()[k]}
 function pjSetOpen(k){}
 """
 
@@ -496,7 +505,7 @@ function pjNewDialog(){
   b.append(h('div',{className:'btns'},go,cn));pjDiscard(b,[go]);
   go.onclick=async()=>{
     const name=inp.value.trim();if(!name){err.textContent='Type a name first.';return}
-    const k=sbKey(name),all=await sbAll();
+    const k=sbKey(name),all=await pjFresh();
     if(all[k]){err.textContent='A project with this name already exists.';return}
     pjBlank();
     try{await pjPut(k,{name,at:Date.now(),state:sbSnapshot()})}catch(e){err.textContent='Could not save: '+((e&&e.message)||'');return}
@@ -518,7 +527,7 @@ function pjSaveAsDialog(){
   b.append(h('div',{className:'btns'},go,cn));
   go.onclick=async()=>{
     const name=inp.value.trim();if(!name){err.textContent='Type a name first.';return}
-    const k=sbKey(name),all=await sbAll();
+    const k=sbKey(name),all=await pjFresh();
     if(all[k]){err.textContent='A project with this name already exists. Load it, or pick another name.';return}
     try{await pjPut(k,{name,at:Date.now(),state:sbSnapshot()})}catch(e){err.textContent='Could not save: '+((e&&e.message)||'');return}
     pjClose();pjOpened(k,name);pj.sig=pjSig();pj.at0=0;pjFlash(`Saved “${name}”.`);
@@ -527,20 +536,31 @@ function pjSaveAsDialog(){
 }
 /* Load */
 async function pjLoadDialog(){
-  const b=pjDialog('Load project');b.append(h('div',{className:'note'},'Loading…'));
-  const all=await sbAll(),ks=Object.keys(all).sort((a,c)=>(all[c].at||0)-(all[a].at||0));
-  b.innerHTML='';
-  if(!ks.length){b.append(h('div',{className:'note'},'There are no projects yet.'),h('div',{className:'btns'},h('button',{textContent:'Close',onclick:pjClose})));return}
-  const btns=[];
-  ks.forEach(k=>{
-    const r=all[k],nm=h('div',{className:'nm'},r.name||k),sm=h('small',{},new Date(r.at||0).toLocaleString()+' · '+(r.where||''));nm.append(sm);
-    const lb=h('button',{className:'sm pri',textContent:'Load'});btns.push(lb);
-    lb.onclick=()=>{try{sbApply(r.state)}catch(e){pjFlash('That project could not be loaded.',true);pjClose();return}
-      pjClose();pjOpened(k,r.name||k);pjFlash(`Opened “${r.name||k}”.`)};
-    b.append(h('div',{className:'pjrow'},nm,lb));
-  });
-  b.append(h('div',{className:'btns'},h('button',{textContent:'Cancel',onclick:pjClose})));
-  pjDiscard(b,btns);
+  const b=pjDialog('Load project');
+  const draw=all=>{
+    b.innerHTML='';
+    const ks=Object.keys(all).sort((x,y)=>(all[y].at||0)-(all[x].at||0));
+    if(!ks.length){b.append(h('div',{className:'note'},'There are no projects yet.'),h('div',{className:'btns'},h('button',{textContent:'Close',onclick:pjClose})));return}
+    const btns=[];
+    ks.forEach(k=>{
+      const r=all[k],nm=h('div',{className:'nm'},r.name||k),sm=h('small',{},new Date(r.at||0).toLocaleString()+' · '+(r.where||''));nm.append(sm);
+      const lb=h('button',{className:'sm pri',textContent:'Load'});btns.push(lb);
+      lb.onclick=async()=>{
+        lb.disabled=true;lb.textContent='Loading…';
+        try{const rec=await pjRec(k);sbApply(rec.state);pjClose();pjOpened(k,rec.name||r.name||k);pjFlash(`Opened “${rec.name||r.name||k}”.`)}
+        catch(e){lb.disabled=false;lb.textContent='Load';pjFlash('That project could not be loaded.',true)}
+      };
+      b.append(h('div',{className:'pjrow'},nm,lb));
+    });
+    b.append(h('div',{className:'btns'},h('button',{textContent:'Cancel',onclick:pjClose})));
+    pjDiscard(b,btns);
+  };
+  const sig=m=>JSON.stringify(Object.keys(m).sort().map(k=>[k,m[k].name,m[k].at]));
+  const fast=pjFast();
+  if(fast){draw(fast)}else{b.append(h('div',{className:'note'},'Loading…'))}
+  const fresh=await pjFresh();
+  if($('pjModal').hidden||$('pjTitle').textContent!=='Load project')return;
+  if(!fast||sig(fast)!==sig(fresh)){const cb=b.querySelector('input[type=checkbox]');if(!(cb&&cb.checked))draw(fresh)}
 }
 /* Rename: only the name changes (the saved content is untouched, unsaved page changes stay unsaved) */
 function pjRenameDialog(){
@@ -551,9 +571,9 @@ function pjRenameDialog(){
   go.onclick=async()=>{
     const name=inp.value.trim();if(!name){err.textContent='Type a name first.';return}
     if(name===pj.name){err.textContent='That is already the name.';return}
-    const nk=sbKey(name),all=await sbAll();
+    const nk=sbKey(name),all=await pjFresh();
     if(all[nk]&&nk!==pj.key){err.textContent='Another project already has this name.';return}
-    const old=all[pj.key];if(!old||!old.state){err.textContent='The open project no longer exists. Save it again.';return}
+    let old;try{old=await pjRec(pj.key)}catch(e){err.textContent='The open project no longer exists. Save it again.';return}
     try{await pjPut(nk,{name,at:old.at||Date.now(),state:old.state});if(nk!==pj.key)await pjDel(pj.key)}catch(e){err.textContent='Could not rename: '+((e&&e.message)||'');return}
     const was=pj.name;pj.key=nk;pj.name=name;pjSetOpen(nk);pjClose();pjRefresh();pjFlash(`Renamed “${was}” to “${name}”.`);
   };
