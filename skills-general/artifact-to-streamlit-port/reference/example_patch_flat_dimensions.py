@@ -428,7 +428,7 @@ else:                          # Streamlit component: Neon through the bridge
     PJ_STORE = r"""
 async function pjPut(k,rec){await rpc('save_bend',{key:k,rec},true)}
 async function pjDel(k){await rpc('delete_bend',{key:k},true)}
-function pjSetOpen(k){try{rpc('set_open',{key:k||''},false)}catch(e){}}
+function pjSetOpen(k){}
 """
 
 PJ_JS = r"""
@@ -474,8 +474,8 @@ function pjDiscard(b,btns){
 }
 function pjOpened(key,name){pj.key=key;pj.name=name;pjSetBase(false);pjSetOpen(key);pjRefresh()}
 /* an empty page for a new part (machine settings and the tool library stay) */
-function pjBlank(){
-  $('mat').value='ss';const pr=PRESETS.ss;$('TS').value=pr.TS;$('sb').value=pr.sb;
+function pjBlank(keepMat){
+  if(!keepMat){$('mat').value='ss';const pr=PRESETS.ss;$('TS').value=pr.TS;$('sb').value=pr.sb}
   ['t','L','reqR','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});
   rows=[{len:NaN,ang:null},{len:NaN,ang:NaN}];
   mode='auto';document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=(r.value===mode));
@@ -572,21 +572,14 @@ function pjDeleteDialog(){
   };
 }
 $('pjNew').onclick=pjNewDialog;$('pjSave').onclick=pjSave;$('pjLoad').onclick=pjLoadDialog;$('pjRename').onclick=pjRenameDialog;$('pjDelete').onclick=pjDeleteDialog;
-/* reopen the project named in the page address (Streamlit only: the server passes it in as ARGS.openKey) */
-window.__pjOpenArg=async()=>{
-  const k=(typeof ARGS!=='undefined'&&ARGS&&ARGS.openKey)||'';if(!k)return;
-  const all=await sbAll(),r=all[k];
-  if(!r||!r.state){pjSetOpen('');return}
-  try{sbApply(r.state);pjOpened(k,r.name||k);pjFlash(`Opened “${r.name||k}”.`)}catch(e){pjSetOpen('')}
-};
 """
 
 a = s.index("$('sbSave').onclick=()=>{")
 endk = """  const e=document.querySelector('.plen[data-i="0"]');if(e)e.focus();\n};\n"""
 b = s.index(endk, a) + len(endk)
 s = s[:a] + PJ_STORE + PJ_JS + s[b:]
-if 'if(!__booted){__booted=true;window.__boot()}' in s:
-    sub1('if(!__booted){__booted=true;window.__boot()}', 'if(!__booted){__booted=true;window.__boot();try{window.__pjOpenArg&&window.__pjOpenArg()}catch(e){console.error(e)}}')
+# the page opens blank: no sample part, no project (machine settings, material preset and tools are kept)
+sub1("renderProfile();\ncalc();\n$('autoKeep').addEventListener('change'", "pjBlank(true);\n$('autoKeep').addEventListener('change'")
 for old in ("getElementById('sbSave')", "$('sbSave')", "$('sbNew')", "$('sbLoad')", "$('sbList')", "$('sbSaveBox')", "$('sbName')"):
     assert old not in s, old
 

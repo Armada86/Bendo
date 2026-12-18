@@ -328,7 +328,7 @@ window.addEventListener('message',ev=>{
   const d=ev.data;if(!d||d.type!=='streamlit:render')return;
   ARGS=d.args||ARGS;if(!ARGS.store)ARGS.store={};
   try{const b=d.theme&&d.theme.base;if(b)document.documentElement.setAttribute('data-theme',b==='dark'?'dark':'light')}catch(e){}
-  if(!__booted){__booted=true;window.__boot();try{window.__pjOpenArg&&window.__pjOpenArg()}catch(e){console.error(e)}}
+  if(!__booted){__booted=true;window.__boot()}
   const r=ARGS.resp;
   if(r&&__pend.has(r.id)){const p=__pend.get(r.id);__pend.delete(r.id);r.error?p.rej(new Error(r.error)):p.res(r)}
   __setH();
@@ -2151,7 +2151,7 @@ async function sbAll(){
 
 async function pjPut(k,rec){await rpc('save_bend',{key:k,rec},true)}
 async function pjDel(k){await rpc('delete_bend',{key:k},true)}
-function pjSetOpen(k){try{rpc('set_open',{key:k||''},false)}catch(e){}}
+function pjSetOpen(k){}
 
 /* ---------- Projects menu (file management): New / Save / Load / Rename / Delete, above the two tabs ----------
    A project = the whole page (material, profile, tools, sequence, Flat settings) saved under a name. Names are unique,
@@ -2195,8 +2195,8 @@ function pjDiscard(b,btns){
 }
 function pjOpened(key,name){pj.key=key;pj.name=name;pjSetBase(false);pjSetOpen(key);pjRefresh()}
 /* an empty page for a new part (machine settings and the tool library stay) */
-function pjBlank(){
-  $('mat').value='ss';const pr=PRESETS.ss;$('TS').value=pr.TS;$('sb').value=pr.sb;
+function pjBlank(keepMat){
+  if(!keepMat){$('mat').value='ss';const pr=PRESETS.ss;$('TS').value=pr.TS;$('sb').value=pr.sb}
   ['t','L','reqR','fd_W'].forEach(id=>{const e=$(id);if(e)e.value=''});
   rows=[{len:NaN,ang:null},{len:NaN,ang:NaN}];
   mode='auto';document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=(r.value===mode));
@@ -2293,13 +2293,6 @@ function pjDeleteDialog(){
   };
 }
 $('pjNew').onclick=pjNewDialog;$('pjSave').onclick=pjSave;$('pjLoad').onclick=pjLoadDialog;$('pjRename').onclick=pjRenameDialog;$('pjDelete').onclick=pjDeleteDialog;
-/* reopen the project named in the page address (Streamlit only: the server passes it in as ARGS.openKey) */
-window.__pjOpenArg=async()=>{
-  const k=(typeof ARGS!=='undefined'&&ARGS&&ARGS.openKey)||'';if(!k)return;
-  const all=await sbAll(),r=all[k];
-  if(!r||!r.state){pjSetOpen('');return}
-  try{sbApply(r.state);pjOpened(k,r.name||k);pjFlash(`Opened “${r.name||k}”.`)}catch(e){pjSetOpen('')}
-};
 
 window.__boot=function(){
 /* photo reading is not part of the Streamlit version: #photoBox stays hidden */
@@ -2311,8 +2304,7 @@ ntNote();
 setUnitLabels();
 if(man.order.length!==rows.length-1)resetManual();
 document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=(r.value===mode));
-renderProfile();
-calc();
+pjBlank(true);
 $('autoKeep').addEventListener('change',()=>akSave($('autoKeep').checked));
 /* on opening: unless the tools were picked by hand, make sure the saved tools follow the shop rules (BIU punches and ES dies first, 9.75in gooseneck last) */
 setTimeout(async()=>{

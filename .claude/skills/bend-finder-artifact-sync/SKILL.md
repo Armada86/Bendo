@@ -40,5 +40,6 @@ Baseline: at the first port the artifact (updated 2026-11-19) and `main` differe
 ## Projects menu (file management)
 A "Projects" bar sits ABOVE the Bend Finder / Flat Dimensions tabs: New, Save, Load, Rename, Delete, the open project's name and an "unsaved changes" marker. It replaces the old New / Save bend / Load bend buttons and is built by the same patch script (`PJ_HTML`, `PJ_JS`) for both builds, so logic and dashboard stay identical.
 - A project is a saved bend record (`name`, `at`, `state`); names are unique case-insensitively (key = `sbKey(name)`). New and Load ask before discarding unsaved changes; Rename keeps the content and only changes the name; Delete cannot be undone.
-- Platform difference (the only one): `pjPut/pjDel/pjSetOpen`. Streamlit saves to Neon via `save_bend`/`delete_bend` and writes `?project=<key>` to the page address (`set_open` in `app.py`, passed back as `openKey`), so a reload reopens the project. The artifact stores in browser + artifact db and has no reopen.
-- Tests: `scripts/projects_menu_test.js` (either build via file://) and `scripts/streamlit_projects_test.js` (running app).
+- Platform difference (the only one): `pjPut/pjDel`. Streamlit saves to Neon via `save_bend`/`delete_bend`; the artifact stores in browser + artifact db.
+- **The page always opens blank** (no sample part, no project, no reopening from `?project=`; the user asked for this). Machine settings, material preset, K values and the tool selection are still restored. `pjBlank(true)` runs at the end of page start in both builds.
+- Tests: `scripts/projects_menu_test.js` (either build via file://) and `scripts/streamlit_blank_open_test.js` (running app: blank on open, even with a stale `?project=`).
