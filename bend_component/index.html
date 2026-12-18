@@ -117,6 +117,7 @@ label[hidden]{display:none!important}
 <div class="card" id="pjBar">
 <div class="pjhead"><b>Projects</b><span id="pjName" class="pjname none">No project open</span><span id="pjDirty" class="pjdirty" hidden>● unsaved changes</span></div>
 <div class="pjbtns"><button id="pjNew">New</button><button id="pjSave" class="pri">Save</button><button id="pjLoad">Load</button><button id="pjRename" disabled>Rename</button><button id="pjDelete" disabled>Delete</button></div>
+<div class="pjbtns" style="margin-top:6px"><button id="pjPdf" style="flex:1 1 auto">Export PDF – steps and flat sheet</button></div>
 <div class="note" id="sbMsg" role="status"></div>
 </div>
 <div id="pjModal" hidden><div class="pjbox" role="dialog" aria-modal="true" aria-labelledby="pjTitle"><h3 id="pjTitle"></h3><div id="pjBody"></div></div></div>
@@ -2348,6 +2349,171 @@ function pjDeleteDialog(){
   };
 }
 $('pjNew').onclick=pjNewDialog;$('pjSave').onclick=pjSave;$('pjLoad').onclick=pjLoadDialog;$('pjRename').onclick=pjRenameDialog;$('pjDelete').onclick=pjDeleteDialog;
+
+/* ---------- Export PDF: profile, tools, every bend step (diagrams + checks + back gauge) and the flat sheet (diagram + tables) ---------- */
+const PDF_PAL={bg:'#f6f7f8',card:'#ffffff',ink:'#1b1f23',mute:'#5d6670',line:'#d9dde1',ok:'#17703a',okbg:'#e4f4ea',warn:'#8a5a00',warnbg:'#fff1d6',fail:'#a4161a',failbg:'#fde4e4',na:'#5d6670',nabg:'#eceef0',acc:'#1f5fbf',leg:'#e08a1e',legcur:'#c25a00',tool:'#1f5fbf',die:'#9aa3ab'};
+const pdfClean=t=>String(t==null?'':t).replace(/\s+/g,' ').trim()
+  .replace(/[✔✓]/g,'OK').replace(/⚠/g,'!').replace(/[✖✗✕]/g,'X').replace(/−/g,'-').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/≈/g,'~').replace(/→/g,'->').replace(/●/g,'*').replace(/Σ/g,'Sum')
+  .replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g,'');
+function pdfLoadLib(){
+  if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve();
+  return new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    const to=setTimeout(()=>rej(new Error('timeout')),20000);
+    s.onload=()=>{clearTimeout(to);window.jspdf&&window.jspdf.jsPDF?res():rej(new Error('library missing'))};
+    s.onerror=()=>{clearTimeout(to);rej(new Error('could not load'))};
+    document.head.appendChild(s);
+  });
+}
+/* an inline svg -> PNG (light colours, white background) */
+function pdfSvg(svg){
+  return new Promise(res=>{
+    try{
+      const vb=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);
+      if(vb.length!==4||!(vb[2]>0&&vb[3]>0)||vb.some(isNaN))return res(null);
+      const W=1300,H=Math.max(40,Math.min(2600,Math.round(W*vb[3]/vb[2])));
+      const c=svg.cloneNode(true);c.setAttribute('width',W);c.setAttribute('height',H);c.setAttribute('font-family','Arial, Helvetica, sans-serif');c.removeAttribute('style');c.removeAttribute('class');
+      if(!c.getAttribute('xmlns'))c.setAttribute('xmlns','http://www.w3.org/2000/svg');
+      const xml=new XMLSerializer().serializeToString(c).replace(/var\(--([a-z]+)\)/g,(m,k)=>PDF_PAL[k]||'#000000');
+      const img=new Image();
+      img.onload=()=>{try{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);res({data:cv.toDataURL('image/jpeg',0.9),ratio:vb[3]/vb[2]})}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+    }catch(e){res(null)}
+  });
+}
+async function pdfBuild(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const PW=210,PH=297,M=12,CW=PW-2*M;
+  let y=M;
+  const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const col=(k,fill)=>{const c=rgb(PDF_PAL[k]||'#000000');fill?doc.setFillColor(...c):doc.setTextColor(...c)};
+  const ensure=hh=>{if(y+hh>PH-M-6){doc.addPage();y=M}};
+  const text=(t,o)=>{
+    o=o||{};const fs=o.size||9,lh=fs*0.42+0.8;
+    doc.setFont('helvetica',o.bold?'bold':'normal');doc.setFontSize(fs);col(o.color||'ink');
+    const x0=M+(o.indent||0),w=(o.width||CW)-(o.indent||0);
+    const lines=doc.splitTextToSize(pdfClean(t),w);
+    for(const ln of lines){ensure(lh);doc.text(ln,x0,y+fs*0.3);y+=lh}
+    y+=o.gap===undefined?0.8:o.gap;
+  };
+  const head=(t,size,color)=>{ensure(10);y+=1.5;text(t,{size:size||12,bold:true,color:color||'ink',gap:1})};
+  const rule=()=>{ensure(3);doc.setDrawColor(...rgb(PDF_PAL.line));doc.line(M,y,PW-M,y);y+=2};
+  async function images(svgs,maxH){
+    const ims=[];for(const s of svgs){const r=await pdfSvg(s);if(r)ims.push(r)}
+    if(!ims.length)return;
+    const n=ims.length,gap=4,wEach=(CW-gap*(n-1))/n;
+    let hmax=0;const dims=ims.map(im=>{let w=wEach,h=w*im.ratio;if(h>maxH){h=maxH;w=h/im.ratio}hmax=Math.max(hmax,h);return {w,h}});
+    ensure(hmax+2);
+    ims.forEach((im,i)=>{const x=M+i*(wEach+gap)+(wEach-dims[i].w)/2;doc.addImage(im.data,'JPEG',x,y,dims[i].w,dims[i].h);doc.setDrawColor(...rgb(PDF_PAL.line));doc.rect(x,y,dims[i].w,dims[i].h)});
+    y+=hmax+2.5;
+  }
+  function table(tb){
+    const trs=[...tb.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>({t:pdfClean(c.textContent),th:c.tagName==='TH',crit:tr.classList.contains('critrow')})));
+    const cols=Math.max(0,...trs.map(r=>r.length));if(!cols)return;
+    const wt=Array(cols).fill(3);trs.forEach(r=>r.forEach((c,i)=>{wt[i]=Math.max(wt[i],Math.min(26,Math.max(...c.t.split(' ').map(w=>w.length),Math.min(c.t.length,18))))}));
+    const sum=wt.reduce((a,b)=>a+b,0),cw=wt.map(w=>w/sum*CW);
+    const fs=7.6,lh=fs*0.42+0.7;doc.setFontSize(fs);
+    trs.forEach(r=>{
+      doc.setFont('helvetica',r[0]&&r[0].th?'bold':'normal');doc.setFontSize(fs);
+      const cells=r.map((c,i)=>doc.splitTextToSize(c.t,cw[i]-2));
+      const rh=Math.max(...cells.map(c=>c.length))*lh+1.6;
+      ensure(rh);
+      if(r[0]&&r[0].crit){col('failbg',true);doc.rect(M,y,CW,rh,'F')}
+      else if(r[0]&&r[0].th){col('nabg',true);doc.rect(M,y,CW,rh,'F')}
+      col('ink');let x=M;
+      cells.forEach((c,i)=>{c.forEach((ln,k)=>doc.text(ln,x+1,y+1+fs*0.3+k*lh));x+=cw[i]});
+      doc.setDrawColor(...rgb(PDF_PAL.line));doc.line(M,y+rh,PW-M,y+rh);
+      y+=rh;
+    });
+    y+=2.5;
+  }
+  let seenChk=new Set();
+  const SKIP=new Set(['BUTTON','INPUT','SELECT','TEXTAREA','SCRIPT','STYLE','LABEL']);
+  const BLOCK=new Set(['DIV','P','H1','H2','H3','H4','TABLE','SVG','DETAILS','UL','OL','SECTION']);
+  async function walk(el){
+    if(el.nodeType===3){const t=pdfClean(el.textContent);if(t)text(t,{size:8.5});return}
+    if(el.nodeType!==1||el.hidden||SKIP.has(el.tagName)||el.classList.contains('fseg')||el.classList.contains('fsegrow')||el.classList.contains('btns'))return;
+    if(el.classList.contains('stp')){const t=[...el.children].map(c=>pdfClean(c.textContent)).filter(Boolean).join('  -  ');if(t)text(t,{size:8.8,indent:2,gap:0.4});return}
+    const tag=el.tagName.toUpperCase(),cl=el.classList;
+    if(tag==='SVG'){await images([el],95);return}
+    if(tag==='TABLE'){table(el);return}
+    if(cl.contains('bcard'))seenChk=new Set();
+    if(cl.contains('halves')){await images([...el.querySelectorAll('svg')],75);return}
+    if(cl.contains('chk-item')){
+      const m=cl.contains('l-ok')?'ok':cl.contains('l-warn')?'warn':cl.contains('l-fail')?'fail':'na';
+      const b=el.querySelector('b'),mm=el.querySelector('.m');
+      const tt=pdfClean(b?b.textContent:'');
+      const body=mm?pdfClean(mm.textContent):pdfClean(el.textContent.replace(b?b.textContent:'',''));
+      const dk=tt+'|'+body;if(seenChk.has(dk))return;seenChk.add(dk);
+      ensure(7);text(tt+' - '+body,{size:8.3,color:m==='na'?'mute':m,indent:2,gap:0.6});return}
+    if(cl.contains('verdict')){ensure(14);const m=cl.contains('v-ok')?'ok':cl.contains('v-warn')?'warn':'fail';
+      const big=el.childNodes[0]?pdfClean(el.childNodes[0].textContent):'';const sm=el.querySelector('small');
+      col(m+'bg',true);const lines=doc.splitTextToSize(big,CW-4);const h2=lines.length*5+(sm?doc.splitTextToSize(pdfClean(sm.textContent),CW-4).length*3.6+1:0)+3;ensure(h2+1);doc.rect(M,y,CW,h2,'F');
+      y+=1;text(big,{size:11,bold:true,color:m,indent:2,width:CW,gap:0.4});if(sm)text(sm.textContent,{size:8,color:m,indent:2,gap:0.4});y+=1.5;return}
+    if(tag==='H1'||tag==='H2'||tag==='H3'){head(el.textContent,tag==='H3'?11:12.5,'ink');return}
+    if(tag==='DETAILS'){const sm=el.querySelector('summary');if(sm)text(sm.textContent,{size:8.5,bold:true,color:'mute'});const inner=el.querySelector('.inner')||el;for(const c of [...inner.childNodes])if(c!==sm)await walk(c);return}
+    const kids=[...el.childNodes];
+    const hasBlock=kids.some(k=>k.nodeType===1&&(BLOCK.has(k.tagName.toUpperCase())||k.classList.contains('chk-item')||k.classList.contains('halves')));
+    if(!hasBlock){const t=pdfClean(el.textContent);if(t)text(t,{size:cl.contains('nums')||cl.contains('note')?7.8:8.5,color:cl.contains('note')||cl.contains('nums')?'mute':'ink'});return}
+    for(const k of kids)await walk(k);
+  }
+  /* ---- page 1: header, part, tools ---- */
+  const now=new Date(),when=now.toLocaleString();
+  doc.setFont('helvetica','bold');doc.setFontSize(17);col('ink');doc.text('Bend Finder - bend report',M,y+5);y+=8;
+  text(`${pj&&pj.key?pj.name:'Unsaved part'}  ·  ${when}`,{size:9,color:'mute',gap:1});
+  rule();
+  head('Part and material',11);
+  const val=id=>{const e=$(id);return e?e.value:''},selTxt=id=>{const e=$(id);return e&&e.selectedOptions&&e.selectedOptions[0]?e.selectedOptions[0].textContent:''};
+  const unit=curUnit;
+  text(`Material: ${selTxt('mat')}   ·   thickness ${val('t')} ${unit}   ·   tensile strength ${val('TS')} N/mm2   ·   springback allowance ${val('sb')} deg   ·   bend length ${val('L')} ${unit}   ·   inside radius ${val('reqR')} ${unit}`,{size:9});
+  const fi=$('fdInfo');if(fi&&fi.textContent.trim())text('Flat length: '+fi.textContent,{size:9});
+  text(`Tools: punch ${sel.punch}  ·  die ${sel.die}  ·  punch holder ${sel.holder}  ·  die holder ${sel.dholder}`,{size:9});
+  /* profile table */
+  const prow=[['#','Length ('+unit+')','Angle','Dimension','Critical']];
+  rows.forEach((r,i)=>prow.push([String(i+1),isNaN(r.len)?'':String(r.len),i===0?'-':(isNaN(r.ang)?'':String(r.ang)),r.io==='i'?'Inside':'Outside',r.crit?'Yes':'']));
+  {const tb=document.createElement('table');prow.forEach((r,k)=>{const tr=document.createElement('tr');r.forEach(c=>{const td=document.createElement(k?'td':'th');td.textContent=c;tr.appendChild(td)});tb.appendChild(tr)});head('Profile',11);table(tb)}
+  await images([$('preview')],62);
+  /* ---- the verdict and every step ---- */
+  head('Bend sequence and checks',12.5);
+  const top=$('outTop');if(top)await walk(top);
+  const seq=$('seq');if(seq&&seq.textContent.trim()){void 0}
+  const out=$('out');if(out)for(const k of [...out.children])await walk(k);
+  /* ---- the flat sheet ---- */
+  if(y>M+0.5){doc.addPage();y=M}
+  head('Flat sheet',14);
+  const fd=$('fdOut');if(fd&&fd.textContent.trim())for(const k of [...fd.children])await walk(k);else text('The flat dimensions are not available yet - fill in thickness, radius and the profile.',{size:9,color:'mute'});
+  /* ---- footer on every page ---- */
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);col('mute');doc.text(`Bend Finder  ·  ${pdfClean(pj&&pj.key?pj.name:'Unsaved part')}  ·  page ${i} of ${n}`,M,PH-6);doc.text('Screening tool - confirm on the controller',PW-M,PH-6,{align:'right'})}
+  return doc.output('blob');
+}
+async function pdfDeliver(blob,name){
+  try{
+    if(window.claude&&window.claude.use){
+      const d=await window.claude.use('downloads');
+      if(d){try{await d.save({filename:name,data:blob});return 'saved'}catch(e){if(e&&e.code==='declined')return 'declined';if(!(e&&/unavailable|not_granted|capability/.test(e.code||'')))throw e}}
+    }
+  }catch(e){throw e}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  return 'saved';
+}
+let pdfBusy=false;
+async function pdfExport(){
+  if(pdfBusy)return;pdfBusy=true;const b=$('pjPdf'),lab=b.textContent;b.disabled=true;b.textContent='Making PDF…';
+  try{
+    await pdfLoadLib();
+    try{calc()}catch(e){}try{renderFD()}catch(e){}
+    const blob=await pdfBuild();
+    const nm=((pj&&pj.key?pj.name:'bend-report').replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,'')||'bend-report')+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+    const r=await pdfDeliver(blob,nm);
+    pjFlash(r==='declined'?'PDF not saved.':`PDF ready: ${nm}`);
+  }catch(e){pjFlash('Could not make the PDF: '+((e&&e.message)||'error')+(/load|timeout/.test((e&&e.message)||'')?' (the PDF library needs an internet connection).':''),true)}
+  finally{pdfBusy=false;b.disabled=false;b.textContent=lab}
+}
+$('pjPdf').onclick=pdfExport;
 
 window.__boot=function(){
 /* photo reading is not part of the Streamlit version: #photoBox stays hidden */

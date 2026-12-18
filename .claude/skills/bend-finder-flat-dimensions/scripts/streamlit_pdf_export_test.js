@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({acceptDownloads:true,viewport:{width:1000,height:1300}});const pg=await ctx.newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({path:'jsp/node_modules/jspdf/dist/jspdf.umd.min.js',contentType:'application/javascript'}));
+await pg.goto('http://localhost:8599');await pg.waitForSelector('iframe',{timeout:30000});await pg.waitForTimeout(5000);
+const f=pg.frames().find(x=>x!==pg.mainFrame()&&x.url().includes('bend')||x!==pg.mainFrame());
+const fr=pg.frameLocator('iframe').first();
+await fr.locator('#t').fill('3.18');await fr.locator('#reqR').fill('1.016');await fr.locator('#L').fill('1405.84');
+const frame=pg.frames().filter(x=>x!==pg.mainFrame()).pop();
+await frame.evaluate(()=>{rows=[{len:101.6,ang:null,io:'o'},{len:66.04,ang:90,io:'i',crit:true},{len:NaN,ang:90,io:'o'}];resetManual();renderProfile();calc()});
+await fr.locator('#fd_W').fill('206.10');await pg.waitForTimeout(1500);
+const [dl]=await Promise.all([pg.waitForEvent('download',{timeout:30000}),fr.locator('#pjPdf').click()]);
+await dl.saveAs('out_st.pdf');console.log('download',dl.suggestedFilename());console.log('msg',await fr.locator('#sbMsg').textContent());console.log('ERRS',errs);await b.close()})();
