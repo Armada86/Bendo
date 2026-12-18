@@ -31,14 +31,18 @@ td.tg{width:1%;white-space:nowrap}
 .calm,.calg{max-width:150px}
 #calBox select{width:auto}
 label[hidden]{display:none!important}
+.fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
 """
 sub1('</style>', CSS + '</style>')
 
 KBOX = (
+ '<div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3">'
  '<label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label>'
  '<label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label>'
  '<label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label>'
- '<label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label>')
+ '<label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label>'
+ '</div></div>')
 REQ = '<label>Required inside radius (<span class="uu">mm</span>) – optional<input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="not set"></label>'
 REQ2 = '<label>Inside radius (<span class="uu">mm</span>) – required<input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label>'
 sub1(REQ, REQ2 + KBOX)

@@ -93,6 +93,8 @@ td.tg{width:1%;white-space:nowrap}
 .calm,.calg{max-width:150px}
 #calBox select{width:auto}
 label[hidden]{display:none!important}
+.fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
 
 .pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
 .pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
@@ -131,7 +133,7 @@ label[hidden]{display:none!important}
 <label>Tensile strength (N/mm²)<input id="TS" type="number" value="706"></label>
 <label>Springback allowance (°)<input id="sb" type="number" step="0.5" value="3"></label>
 <label>Bend length (<span class="uu">mm</span>)<input id="L" type="text" inputmode="text" autocomplete="off" value="1000" placeholder="decimal or fraction"></label>
-<label>Inside radius (<span class="uu">mm</span>) – required<input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label>
+<label>Inside radius (<span class="uu">mm</span>) – required<input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div></div>
 </div>
 <div class="note" id="tHint" style="margin-top:6px"></div>
 <div class="note">Thickness, bend length and radius accept decimals or fractions – 0.125, 1/8, 3/16, 1 1/2 – and an optional unit (3.2mm, 1/8 in). Thickness 2 mm and bend length 1000 mm are placeholders – set the real values. Switching units converts the numbers already entered. Strength and springback presets are typical values only; use your mill-cert numbers.</div>
