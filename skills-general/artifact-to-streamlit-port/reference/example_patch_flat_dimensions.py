@@ -35,6 +35,19 @@ label[hidden]{display:none!important}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
 """
 sub1('</style>', CSS + '</style>')
+# ---- big green button: "Auto calculate", greyed out and "Calculating…" while it works ----
+sub1('cursor:pointer;max-width:100%">Auto recalculate</button>', 'cursor:pointer;max-width:100%">Auto calculate</button>')
+sub1("document.addEventListener('click',e=>{if(e.target&&e.target.id==='useBestBtn'){const wasMan=mode==='manual',hadSupp=Object.values(supp).some(Boolean);if(wasMan)setMode('auto');supp={};suppUser={};autoPick('Recalculated'+(wasMan?' (manual sequence reset to automatic)':'')+(hadSupp?' (finger set back to back gauge)':'')+'.',(t,c)=>{const m=$('recalcMsg');if(m){m.textContent=t;m.className='note'+(c?' '+c:'')}},true)}});",
+ r"""document.addEventListener('click',async e=>{const ub=e.target&&e.target.closest&&e.target.closest('#useBestBtn');if(ub){
+  if(ub.disabled)return;
+  const wasMan=mode==='manual',hadSupp=Object.values(supp).some(Boolean);if(wasMan)setMode('auto');supp={};suppUser={};
+  const lab=ub.textContent;ub.disabled=true;ub.classList.add('busy');ub.textContent='Calculating…';
+  await new Promise(r=>setTimeout(r,30));
+  try{await autoPick('Calculated'+(wasMan?' (manual sequence reset to automatic)':'')+(hadSupp?' (finger set back to back gauge)':'')+'.',(t,c)=>{const m=$('recalcMsg');if(m){m.textContent=t;m.className='note'+(c?' '+c:'')}},true)}
+  finally{ub.disabled=false;ub.classList.remove('busy');ub.textContent=lab}
+}});""")
+sub1('</style>', '#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}</style>')
+
 
 KBOX = (
  '<div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3">'

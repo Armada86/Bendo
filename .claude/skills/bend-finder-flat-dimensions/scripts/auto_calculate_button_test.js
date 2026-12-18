@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:900,height:1200}});
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto(process.argv[2]);await pg.waitForTimeout(1500);
+await pg.fill('#t','2');await pg.fill('#reqR','2');await pg.fill('#L','500');
+await pg.evaluate(()=>{rows=[{len:20,ang:null},{len:50,ang:90},{len:150,ang:90},{len:50,ang:90},{len:20,ang:90}];resetManual();renderProfile();calc()});
+await pg.waitForTimeout(800);
+const btn=pg.locator('#useBestBtn');console.log('label:',await btn.textContent());
+await btn.click();await pg.waitForTimeout(150);
+const mid=await pg.evaluate(()=>{const e=document.getElementById('useBestBtn');return {dis:e.disabled,txt:e.textContent,bg:getComputedStyle(e).backgroundColor}});console.log('during:',JSON.stringify(mid));
+await pg.waitForFunction(()=>!document.getElementById('useBestBtn').disabled,{timeout:90000});
+const end=await pg.evaluate(()=>{const e=document.getElementById('useBestBtn');return {dis:e.disabled,txt:e.textContent,bg:getComputedStyle(e).backgroundColor,msg:document.getElementById('recalcMsg').textContent}});console.log('after:',JSON.stringify(end));
+await btn.click();await pg.waitForTimeout(100);await btn.click({force:true}).catch(()=>{});await pg.waitForFunction(()=>!document.getElementById('useBestBtn').disabled,{timeout:90000});console.log('second run ok');
+console.log('ERRS',errs);await b.close()})();

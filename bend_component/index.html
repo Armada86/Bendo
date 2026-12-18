@@ -95,7 +95,7 @@ td.tg{width:1%;white-space:nowrap}
 label[hidden]{display:none!important}
 .fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
-
+#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
 .pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
 .pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
 .pjdirty{color:var(--warn);font-size:13px;font-weight:600}
@@ -210,7 +210,7 @@ label[hidden]{display:none!important}
 <div id="seq"></div>
 <div id="outTop"></div>
 </div>
-<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 16px"><button id="useBestBtn" style="background:#2e7d32;border:1px solid #1b5e20;color:#fff;font-size:28px;font-weight:600;padding:22px 52px;border-radius:16px;cursor:pointer;max-width:100%">Auto recalculate</button><span id="recalcMsg" class="note" style="margin:0;text-align:center"></span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 16px"><button id="useBestBtn" style="background:#2e7d32;border:1px solid #1b5e20;color:#fff;font-size:28px;font-weight:600;padding:22px 52px;border-radius:16px;cursor:pointer;max-width:100%">Auto calculate</button><span id="recalcMsg" class="note" style="margin:0;text-align:center"></span></div>
 
 <div id="out"></div>
 <div class="btns"><button id="copy" class="pri">Copy summary</button><span id="copied" class="note"></span></div>
@@ -2034,7 +2034,14 @@ document.addEventListener('input',e=>{
 document.addEventListener('focusin',e=>{const t=e.target;
   if(t&&t.dataset&&t.dataset.i!==undefined&&(t.classList.contains('plen')||t.classList.contains('pang')))setSel(+t.dataset.i);
   else if(selRow>=0&&!(t.closest&&(t.closest('#ptable')||t.closest('#selBtns'))))setSel(-1)});
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='useBestBtn'){const wasMan=mode==='manual',hadSupp=Object.values(supp).some(Boolean);if(wasMan)setMode('auto');supp={};suppUser={};autoPick('Recalculated'+(wasMan?' (manual sequence reset to automatic)':'')+(hadSupp?' (finger set back to back gauge)':'')+'.',(t,c)=>{const m=$('recalcMsg');if(m){m.textContent=t;m.className='note'+(c?' '+c:'')}},true)}});
+document.addEventListener('click',async e=>{const ub=e.target&&e.target.closest&&e.target.closest('#useBestBtn');if(ub){
+  if(ub.disabled)return;
+  const wasMan=mode==='manual',hadSupp=Object.values(supp).some(Boolean);if(wasMan)setMode('auto');supp={};suppUser={};
+  const lab=ub.textContent;ub.disabled=true;ub.classList.add('busy');ub.textContent='Calculating…';
+  await new Promise(r=>setTimeout(r,30));
+  try{await autoPick('Calculated'+(wasMan?' (manual sequence reset to automatic)':'')+(hadSupp?' (finger set back to back gauge)':'')+'.',(t,c)=>{const m=$('recalcMsg');if(m){m.textContent=t;m.className='note'+(c?' '+c:'')}},true)}
+  finally{ub.disabled=false;ub.classList.remove('busy');ub.textContent=lab}
+}});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='mat')setTimeout(()=>{try{syncK(true)}catch(x){}},0);
