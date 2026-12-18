@@ -95,7 +95,7 @@ td.tg{width:1%;white-space:nowrap}
 label[hidden]{display:none!important}
 .fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
-#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
+body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important}#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
 .pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
 .pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
 .pjdirty{color:var(--warn);font-size:13px;font-weight:600}
@@ -111,7 +111,7 @@ label[hidden]{display:none!important}
 .pjrow .nm{flex:1;min-width:0;word-break:break-word}.pjrow .nm small{display:block;color:var(--mute);font-size:11px}
 </style>
 </head>
-<body>
+<body class="nopj">
 <h1>Bend Finder</h1>
 <div class="sub">MVD iBend C500-6100 · 500 t · bending length 6100 mm · between columns 5100 mm · stroke 310 mm · daylight 550 mm · throat 500 mm · table height 900 mm · Rock 17+ control</div>
 <div class="card" id="pjBar">
@@ -2219,6 +2219,10 @@ function pjSig(){
 const pjDirty=()=>pj.sig!==null&&pjSig()!==pj.sig;
 function pjSetBase(now){if(now){pj.sig=pjSig();pj.at0=0}else{pj.sig=null;pj.at0=Date.now()}}
 function pjRefresh(){
+  const wasHid=document.body.classList.contains('nopj'),nowHid=!pj.key;
+  document.body.classList.toggle('nopj',nowHid);
+  $('pjSave').disabled=nowHid;$('pjPdf').disabled=nowHid||$('pjPdf').hasAttribute('data-busy');
+  if(wasHid&&!nowHid){try{calc()}catch(e){}try{renderFD()}catch(e){}}
   const n=$('pjName');n.textContent=pj.key?pj.name:'No project open';n.className='pjname'+(pj.key?'':' none');
   $('pjDirty').hidden=!pjDirty();$('pjRename').disabled=!pj.key;$('pjDelete').disabled=!pj.key;
 }
@@ -2515,7 +2519,7 @@ async function pdfDeliver(blob,name){
 }
 let pdfBusy=false;
 async function pdfExport(){
-  if(pdfBusy)return;pdfBusy=true;const b=$('pjPdf'),lab=b.textContent;b.disabled=true;b.textContent='Making PDF…';
+  if(pdfBusy)return;pdfBusy=true;const b=$('pjPdf'),lab=b.textContent;b.setAttribute('data-busy','1');b.disabled=true;b.textContent='Making PDF…';
   try{
     await pdfLoadLib();
     try{calc()}catch(e){}try{renderFD()}catch(e){}
@@ -2524,7 +2528,7 @@ async function pdfExport(){
     const r=await pdfDeliver(blob,nm);
     pjFlash(r==='declined'?'PDF not saved.':`PDF ready: ${nm}`);
   }catch(e){pjFlash('Could not make the PDF: '+((e&&e.message)||'error')+(/load|timeout/.test((e&&e.message)||'')?' (the PDF library needs an internet connection).':''),true)}
-  finally{pdfBusy=false;b.disabled=false;b.textContent=lab}
+  finally{pdfBusy=false;b.removeAttribute('data-busy');b.disabled=!pj.key;b.textContent=lab}
 }
 $('pjPdf').onclick=pdfExport;
 

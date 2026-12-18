@@ -4,9 +4,13 @@ const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.goto(process.argv[2]);await pg.waitForTimeout(3500);
 const txt=async s=>(await pg.$eval(s,e=>e.innerText.trim()));
 const ok=(n,c)=>console.log(c?'PASS':'FAIL',n);
+ok('fresh page shows only the menu',await pg.evaluate(()=>[...document.body.children].filter(e=>e.tagName!=='SCRIPT'&&getComputedStyle(e).display!=='none').map(e=>e.id||e.tagName).join(',')==='' +['H1','pjBar'].map(x=>x==='H1'?'H1':x).join(',')));
+ok('save and PDF off without a project',await pg.$eval('#pjSave',e=>e.disabled)&&await pg.$eval('#pjPdf',e=>e.disabled));
+await pg.evaluate(()=>{pjOpened('t','T')});await pg.waitForTimeout(300);
 // bar above tabs
 const y=await pg.evaluate(()=>[document.getElementById('pjBar').getBoundingClientRect().top,document.querySelector('.tabbar').getBoundingClientRect().top]);
 ok('menu above tabs '+y,y[0]<y[1]);
+await pg.evaluate(()=>{pj.key=null;pj.name='';pjRefresh()});await pg.waitForTimeout(300);
 ok('old buttons gone',await pg.$('#sbNew')===null);
 ok('no project',(await txt('#pjName'))==='No project open');
 ok('rename/delete disabled',await pg.$eval('#pjRename',e=>e.disabled)&&await pg.$eval('#pjDelete',e=>e.disabled));
@@ -17,7 +21,7 @@ await pg.click('#pjNew');await pg.click('#pjBody .pri');ok('empty name error',/T
 await pg.fill('#pjBody input[type=text]','Job A');await pg.click('#pjBody .pri');await pg.waitForTimeout(500);
 ok('opened Job A',(await txt('#pjName'))==='Job A');
 // fill part, then dirty
-await pg.fill('#t','3.18');await pg.waitForTimeout(1500);
+await pg.fill('#t','3.18');await pg.fill('#reqR','1.016');await pg.waitForTimeout(1500);
 ok('dirty shown',!(await pg.$eval('#pjDirty',e=>e.hidden)));
 await pg.click('#pjSave');await pg.waitForTimeout(800);ok('saved flash',/Saved “Job A”/.test(await txt('#sbMsg')));
 await pg.waitForTimeout(1400);ok('dirty cleared',await pg.$eval('#pjDirty',e=>e.hidden));

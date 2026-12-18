@@ -35,6 +35,8 @@ label[hidden]{display:none!important}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
 """
 sub1('</style>', CSS + '</style>')
+sub1('<body>', '<body class="nopj">')
+sub1('</style>', 'body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important}</style>')
 # ---- big green button: "Auto calculate", greyed out and "Calculating…" while it works ----
 sub1('cursor:pointer;max-width:100%">Auto recalculate</button>', 'cursor:pointer;max-width:100%">Auto calculate</button>')
 sub1("document.addEventListener('click',e=>{if(e.target&&e.target.id==='useBestBtn'){const wasMan=mode==='manual',hadSupp=Object.values(supp).some(Boolean);if(wasMan)setMode('auto');supp={};suppUser={};autoPick('Recalculated'+(wasMan?' (manual sequence reset to automatic)':'')+(hadSupp?' (finger set back to back gauge)':'')+'.',(t,c)=>{const m=$('recalcMsg');if(m){m.textContent=t;m.className='note'+(c?' '+c:'')}},true)}});",
@@ -512,6 +514,10 @@ function pjSig(){
 const pjDirty=()=>pj.sig!==null&&pjSig()!==pj.sig;
 function pjSetBase(now){if(now){pj.sig=pjSig();pj.at0=0}else{pj.sig=null;pj.at0=Date.now()}}
 function pjRefresh(){
+  const wasHid=document.body.classList.contains('nopj'),nowHid=!pj.key;
+  document.body.classList.toggle('nopj',nowHid);
+  $('pjSave').disabled=nowHid;$('pjPdf').disabled=nowHid||$('pjPdf').hasAttribute('data-busy');
+  if(wasHid&&!nowHid){try{calc()}catch(e){}try{renderFD()}catch(e){}}
   const n=$('pjName');n.textContent=pj.key?pj.name:'No project open';n.className='pjname'+(pj.key?'':' none');
   $('pjDirty').hidden=!pjDirty();$('pjRename').disabled=!pj.key;$('pjDelete').disabled=!pj.key;
 }
@@ -810,7 +816,7 @@ async function pdfDeliver(blob,name){
 }
 let pdfBusy=false;
 async function pdfExport(){
-  if(pdfBusy)return;pdfBusy=true;const b=$('pjPdf'),lab=b.textContent;b.disabled=true;b.textContent='Making PDF…';
+  if(pdfBusy)return;pdfBusy=true;const b=$('pjPdf'),lab=b.textContent;b.setAttribute('data-busy','1');b.disabled=true;b.textContent='Making PDF…';
   try{
     await pdfLoadLib();
     try{calc()}catch(e){}try{renderFD()}catch(e){}
@@ -819,7 +825,7 @@ async function pdfExport(){
     const r=await pdfDeliver(blob,nm);
     pjFlash(r==='declined'?'PDF not saved.':`PDF ready: ${nm}`);
   }catch(e){pjFlash('Could not make the PDF: '+((e&&e.message)||'error')+(/load|timeout/.test((e&&e.message)||'')?' (the PDF library needs an internet connection).':''),true)}
-  finally{pdfBusy=false;b.disabled=false;b.textContent=lab}
+  finally{pdfBusy=false;b.removeAttribute('data-busy');b.disabled=!pj.key;b.textContent=lab}
 }
 $('pjPdf').onclick=pdfExport;
 """
