@@ -2429,7 +2429,7 @@ async function pdfBuild(){
     });
     y+=2.5;
   }
-  let seenChk=new Set();
+  let seenChk=new Set(),onlyAlarms=false;
   const SKIP=new Set(['BUTTON','INPUT','SELECT','TEXTAREA','SCRIPT','STYLE','LABEL']);
   const BLOCK=new Set(['DIV','P','H1','H2','H3','H4','TABLE','SVG','DETAILS','UL','OL','SECTION']);
   async function walk(el){
@@ -2445,16 +2445,19 @@ async function pdfBuild(){
       const m=cl.contains('l-ok')?'ok':cl.contains('l-warn')?'warn':cl.contains('l-fail')?'fail':'na';
       const b=el.querySelector('b'),mm=el.querySelector('.m');
       const tt=pdfClean(b?b.textContent:'');
+      if(onlyAlarms&&m!=='fail'&&!/^Back gauge/.test(tt))return;
       const body=mm?pdfClean(mm.textContent):pdfClean(el.textContent.replace(b?b.textContent:'',''));
       const dk=tt+'|'+body;if(seenChk.has(dk))return;seenChk.add(dk);
       ensure(7);text(tt+' - '+body,{size:8.3,color:m==='na'?'mute':m,indent:2,gap:0.6});return}
     if(cl.contains('verdict')){ensure(14);const m=cl.contains('v-ok')?'ok':cl.contains('v-warn')?'warn':'fail';
       const big=el.childNodes[0]?pdfClean(el.childNodes[0].textContent):'';const sm=el.querySelector('small');
-      col(m+'bg',true);const lines=doc.splitTextToSize(big,CW-4);const h2=lines.length*5+(sm?doc.splitTextToSize(pdfClean(sm.textContent),CW-4).length*3.6+1:0)+3;ensure(h2+1);doc.rect(M,y,CW,h2,'F');
-      y+=1;text(big,{size:11,bold:true,color:m,indent:2,width:CW,gap:0.4});if(sm)text(sm.textContent,{size:8,color:m,indent:2,gap:0.4});y+=1.5;return}
+      col(m+'bg',true);const lines=doc.splitTextToSize(big,CW-4);const h2=lines.length*5+(sm&&!(onlyAlarms&&m!=='fail')?doc.splitTextToSize(pdfClean(sm.textContent),CW-4).length*3.6+1:0)+3;ensure(h2+1);doc.rect(M,y,CW,h2,'F');
+      y+=1;text(big,{size:11,bold:true,color:m,indent:2,width:CW,gap:0.4});if(sm&&!(onlyAlarms&&m!=='fail'))text(sm.textContent,{size:8,color:m,indent:2,gap:0.4});y+=1.5;return}
+    if(tag==='H3'&&onlyAlarms)ensure(105);
     if(tag==='H1'||tag==='H2'||tag==='H3'){head(el.textContent,tag==='H3'?11:12.5,'ink');return}
-    if(tag==='DETAILS'){const sm=el.querySelector('summary');if(sm)text(sm.textContent,{size:8.5,bold:true,color:'mute'});const inner=el.querySelector('.inner')||el;for(const c of [...inner.childNodes])if(c!==sm)await walk(c);return}
+    if(tag==='DETAILS'){const sm=el.querySelector('summary');if(sm&&!onlyAlarms)text(sm.textContent,{size:8.5,bold:true,color:'mute'});const inner=el.querySelector('.inner')||el;for(const c of [...inner.childNodes])if(c!==sm)await walk(c);return}
     const kids=[...el.childNodes];
+    if(onlyAlarms&&cl.contains('nums'))return;
     const hasBlock=kids.some(k=>k.nodeType===1&&(BLOCK.has(k.tagName.toUpperCase())||k.classList.contains('chk-item')||k.classList.contains('halves')));
     if(!hasBlock){const t=pdfClean(el.textContent);if(t)text(t,{size:cl.contains('nums')||cl.contains('note')?7.8:8.5,color:cl.contains('note')||cl.contains('nums')?'mute':'ink'});return}
     for(const k of kids)await walk(k);
@@ -2477,9 +2480,12 @@ async function pdfBuild(){
   await images([$('preview')],62);
   /* ---- the verdict and every step ---- */
   head('Bend sequence and checks',12.5);
+  text('Only the back gauge for each step and any red alarm are listed. Everything else passed or is a caution - see the screen for details.',{size:7.8,color:'mute'});
+  onlyAlarms=true;
   const top=$('outTop');if(top)await walk(top);
   const seq=$('seq');if(seq&&seq.textContent.trim()){void 0}
   const out=$('out');if(out)for(const k of [...out.children])await walk(k);
+  onlyAlarms=false;
   /* ---- the flat sheet ---- */
   if(y>M+0.5){doc.addPage();y=M}
   head('Flat sheet',14);
