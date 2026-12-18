@@ -399,6 +399,7 @@ PJ_CSS = """
 .pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
 .pjdirty{color:var(--warn);font-size:13px;font-weight:600}
 .pjbtns{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){.pjbtns{flex-wrap:nowrap;gap:5px}.pjbtns button{flex:1 1 0;min-width:0;padding:10px 2px;font-size:clamp(11px,3.5vw,15px);white-space:nowrap}}
 #pjBar{margin-bottom:10px}
 #pjModal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;padding:16px;z-index:50;overflow:auto}
 #pjModal[hidden]{display:none}
