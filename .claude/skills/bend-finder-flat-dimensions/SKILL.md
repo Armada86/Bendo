@@ -60,3 +60,10 @@ A fresh page (and a page after Delete) shows only the title and the Projects bar
 
 ## Dialogs inside the Streamlit iframe
 The Projects dialog is `position:fixed` inside the component iframe, whose height follows the page. With nothing shown but the menu the iframe is only ~230 px tall and the dialog was clipped. `pjDialog()` therefore sets `document.body.style.minHeight='700px'` while a dialog is open and `pjClose()` clears it; `.pjbox` scrolls inside itself (`max-height:calc(100vh - 90px)`). Test: `scripts/streamlit_modal_phone_test.js`.
+
+## Inside radius comes from the selected die
+- Each die in `BUILTIN` may carry `R` (mm, engraved on the die). Set in `DIE_R` inside the BUILTIN IIFE; user-added dies get an optional "Radius R" box. The Die dropdown shows `· R3.5`.
+- `syncDieR()` (called from `readParams` and at the end of `applyTools`) puts the die's R into `#reqR` and makes it read-only (`rAuto`). A die with no `R` leaves the box editable and restores the radius typed before (`manRmm`).
+- `comboParams` gives every candidate die its own radius, so Auto calculate and the Flat tab use the radius of the die that gets picked. `p.rFromDie` switches off the air-bend "Inside radius" warning.
+- A blank radius no longer stops the tool search (`setSug` ignores the radius error); the radius error still stops the checks until a die with R is picked or the radius is typed.
+- Dies without a stored R: ES-V16/22/35/50, OZU-035, OZU-805, OZU-822. Tests: `scripts/die_radius_test.js`, `scripts/streamlit_die_radius_test.js`.

@@ -95,6 +95,7 @@ td.tg{width:1%;white-space:nowrap}
 label[hidden]{display:none!important}
 .fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+#reqR[readonly]{background:var(--nabg);color:var(--mute);cursor:default}
 body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important}#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
 .pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
 .pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
@@ -134,7 +135,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 <label>Tensile strength (N/mm²)<input id="TS" type="number" value="706"></label>
 <label>Springback allowance (°)<input id="sb" type="number" step="0.5" value="3"></label>
 <label>Bend length (<span class="uu">mm</span>)<input id="L" type="text" inputmode="text" autocomplete="off" value="1000" placeholder="decimal or fraction"></label>
-<label>Inside radius (<span class="uu">mm</span>) – required<input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div></div>
+<label>Inside radius (<span class="uu">mm</span>)<span id="reqRnote"> – from the selected die</span><input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div></div>
 </div>
 <div class="note" id="tHint" style="margin-top:6px"></div>
 <div class="note">Thickness, bend length and radius accept decimals or fractions – 0.125, 1/8, 3/16, 1 1/2 – and an optional unit (3.2mm, 1/8 in). Thickness 2 mm and bend length 1000 mm are placeholders – set the real values. Switching units converts the numbers already entered. Strength and springback presets are typical values only; use your mill-cert numbers.</div>
@@ -191,6 +192,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 <label>Height (mm)<input id="nt_h" type="number" step="any"></label>
 <label>Max load (kN/m)<input id="nt_max" type="number" step="any"></label>
 <label id="nt_vwrap" style="display:none">V opening (mm)<input id="nt_v" type="number" step="any"></label>
+<label id="nt_rwrap" style="display:none">Radius R engraved on the die (mm) – optional<input id="nt_R" type="number" step="any"></label>
 </div>
 <label style="margin-top:8px">Outline – x,y in mm, one point per line<textarea id="nt_out"></textarea></label>
 <div class="note" id="nt_note"></div>
@@ -446,6 +448,7 @@ function updTHint(){
 }
 function readParams(){
   readProfile();
+  syncDieR();
   updTHint();
   const uf=ufac();
   const P0=readParams0(uf);
@@ -459,7 +462,7 @@ function readParams0(uf){
     mTon:num('m_ton'),mLen:num('m_len'),mCols:num('m_cols'),mDay:num('m_day'),mThroat:num('m_throat'),tabH:num('m_tabH'),ramF:num('m_ramF'),bedF:num('m_bedF'),bedB:num('m_bedB'),
     pAng:num('p_ang'),pH:num('p_H'),pMax:num('p_max'),V:num('V'),dAng:num('d_ang'),dH:num('d_H'),dMax:num('d_max'),
     phH:num('ph_H'),dhH:(dhFor(sel.die)||{height:0}).height,dhKnown:true,pNm:sel.punch,dNm:sel.die,dStem:((toolsOf('die').find(t=>t.name===sel.die)||{}).stem)||0,hName:(HOLDERS.find(h=>h.name===sel.holder)||{}).name,hMax:(HOLDERS.find(h=>h.name===sel.holder)||{}).maxLoad||0,
-    t:(num('t')||0)*uf,TS:num('TS'),sb:num('sb')??0,L:(num('L')||0)*uf,reqR:num('reqR')!==null?num('reqR')*uf:null,
+    t:(num('t')||0)*uf,TS:num('TS'),sb:num('sb')??0,L:(num('L')||0)*uf,reqR:num('reqR')!==null?num('reqR')*uf:null,rFromDie:rAuto,
     legs:rows.map(r=>r.len*uf),
     bends:rows.slice(1).map(r=>({ang:Math.abs(r.ang),dir:r.ang>0?'U':'D',raw:r.ang})),
     punch:mirrorPts(parsePts($('punchPts').value)),die:mirrorPts(parsePts($('diePts').value))
@@ -580,7 +583,7 @@ function evalBend(p,idx,formed,flip){
   else if(ratio>12)add('warn','V opening',`V${V} is ${ratio.toFixed(1)}× thickness – wide; large radius and long minimum flange.`);
   else add('ok','V opening',`V${V} is ${ratio.toFixed(1)}× thickness.`);
   const rAir=0.16*V;nm.rAir=rAir;
-  if(p.reqR>0&&p.reqR<0.8*rAir)add('warn','Inside radius',`V${V} air bend gives ≈ ${rAir.toFixed(1)} mm; ${p.reqR.toFixed(1)} mm needs a smaller V or bottoming (much higher force).`);
+  if(p.reqR>0&&!p.rFromDie&&p.reqR<0.8*rAir)add('warn','Inside radius',`V${V} air bend gives ≈ ${rAir.toFixed(1)} mm; ${p.reqR.toFixed(1)} mm needs a smaller V or bottoming (much higher force).`);
 
   const bmin=0.7*V;nm.bmin=bmin;
   let flOk=true;
@@ -1075,7 +1078,7 @@ function calc(){
   const out=$('out');$('outTop').innerHTML='';
   const errs=[];
   ['t','TS','V','L','pAng','pH','pMax','mTon','mLen','mCols','mDay','mThroat'].forEach(k=>{if(!(p[k]>0))errs.push(`Enter a valid value for ${k==='t'?'thickness':k==='L'?'bend length':k}.`)});
-  if(p.reqR===null)errs.push('Enter the inside radius in the Material section. It is required.');
+  if(p.reqR===null)errs.push('The selected die has no radius stored: enter the inside radius in the Material section. It is required.');
   const missing=[];
   rows.forEach((r,i)=>{
     if(!(r.len>0))missing.push(`segment ${i+1} length`);
@@ -1091,7 +1094,7 @@ function calc(){
     out.innerHTML=`<div class="card"><div class="note" style="margin-top:0">Fill in the profile above – still missing: ${missing.join(', ')}. Delete (✕) any rows you don't need or add more. Results appear here as soon as every row is filled.</div></div>`;
     return;
   }
-  if(errs.length){try{drawProfile(Object.assign({},p,{t:p.t>0?p.t:2}))}catch(e){$('preview').innerHTML=''}setSug(false);$('seq').innerHTML='';out.innerHTML=`<div class="err">${errs.join('<br>')}</div>`;lastSummary='';return}
+  if(errs.length){try{drawProfile(Object.assign({},p,{t:p.t>0?p.t:2}))}catch(e){$('preview').innerHTML=''}setSug(!errs.some(e=>!/inside radius/.test(e))); /* a missing radius does not stop the tool search: the die that gets picked may bring its own */$('seq').innerHTML='';out.innerHTML=`<div class="err">${errs.join('<br>')}</div>`;lastSummary='';return}
   drawProfile(p);
   const n=p.bends.length;
   setSug(n<=10,n>10?'Tool suggestions handle up to 10 bends.':'');
@@ -1341,6 +1344,9 @@ const BUILTIN={
     {name:'ES-V35 (4-V)',V:35,angle:85,height:60,maxLoad:800,outline:rot(q=>[q[1]+30,q[0]-30])},
     {name:'ES-V50 (4-V)',V:50,angle:85,height:60,maxLoad:800,outline:rot(q=>[q[1]+30,-30-q[0]])}
   );
+  /* radius R engraved on the dies (mm): OZU-827 R.118in, OZU-806 R.059in, OZU-353 R3.5, OZU-352 R3, OZU-322 R2.5, OZU-321 R2. It is used as the part's inside radius. Dies not listed here have none stored yet. */
+  const DIE_R={'OZU-827':3,'OZU-806':1.5,'OZU-353':3.5,'OZU-352':3,'OZU-322':2.5,'OZU-321':2};
+  BUILTIN.die.forEach(d=>{if(DIE_R[d.name]!=null)d.R=DIE_R[d.name]});
   /* ---- punches from the controller (EUROPEAN_/UNIVERSAL_GENERIC and WILA_GENERIC models) ---- */
   function gooseneck(name,A,H1,H2,L,neckIn,maxLoad){
     const s=Math.tan(rad(A/2)),[L1,L2,L3,L4,L5,L6,L7,L8]=L.map(m);
@@ -1371,6 +1377,7 @@ const DHOLDERS=[{id:'uni',name:'Universal die holder',height:18.44,halfW:49,slot
 const dhFor=dn=>(sel.dholder==='uni'&&/^ES/i.test(dn||''))?DHOLDERS[0]:null;
 let userTools={punch:[],die:[]};
 let sel={punch:'BIU-023',die:'ES-V22 (4-V)',holder:'NSCL',dholder:'uni'};
+let rAuto=false,manRmm=null; /* rAuto: the radius box shows the selected die's engraved radius; manRmm: the radius typed for dies that have none */
 const toolsOf=k=>BUILTIN[k].concat(userTools[k]).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
 const isBuiltin=(k,n)=>BUILTIN[k].some(t=>t.name===n);
 function loadTools(){
@@ -1391,7 +1398,7 @@ function fillSelects(){
     const list=toolsOf(k);
     if(!list.some(t=>t.name===sel[k]))sel[k]=list[0].name;
     $(k==='punch'?'selP':'selD').innerHTML=list.map(t=>{
-      const lab=k==='punch'?`${t.name} · ${t.angle}° H${t.height}`:`${t.name} · V${t.V} ${t.angle||''}°`;
+      const lab=k==='punch'?`${t.name} · ${t.angle}° H${t.height}`:`${t.name} · V${t.V} ${t.angle||''}°${t.R!=null?' · R'+t.R:''}`;
       return `<option value="${t.name.replace(/"/g,'&quot;')}"${t.name===sel[k]?' selected':''}>${lab}${isBuiltin(k,t.name)?'':' · mine'}</option>`;
     }).join('');
   });
@@ -1411,9 +1418,29 @@ function applyTools(){
     $('diePts').value=D.outline||'';
   }
   $('toolInfo').textContent=(HD?`Punch holder ${HD.name}: H${HD.height} mm, ${HD.maxLoad} kN/m. `:'')+(DH?`Die holder ${DH.name}: H${DH.height} mm under the die. `:(sel.dholder==='uni'?'This die sits straight on the table (no holder). ':''))+(P?`Punch ${P.name}: ${P.angle}°, H${P.height} mm, ${P.maxLoad} kN/m. `:'')+(D?`Die ${D.name}: V${D.V}, ${D.angle??'?'}°, ${D.height??'?'} mm high${D.maxLoad?`, ${D.maxLoad} kN/m`:''}.`:'');
+  syncDieR();
+}
+/* the part's inside radius is the radius engraved on the selected die; dies without one use the radius typed in the box */
+function syncDieR(){
+  const e=$('reqR');if(!e)return;
+  const D=toolsOf('die').find(t=>t.name===sel.die),uf=ufac(),nt=$('reqRnote');
+  if(D&&D.R!=null&&D.R>=0){
+    if(!rAuto){const v=num('reqR');if(v!==null)manRmm=v*uf}
+    const sv=String(round(D.R/uf,curUnit));
+    if(e.value!==sv)e.value=sv;
+    e.readOnly=true;rAuto=true;
+    if(nt)nt.textContent=' – from the selected die ('+D.name.replace(/ \(.*$/,'')+', R'+D.R+' mm)';
+    const ti=$('toolInfo');if(ti&&!/Die radius/.test(ti.textContent))ti.textContent+=' Die radius R'+D.R+" mm is used as the part's inside radius.";
+  }else{
+    if(rAuto){e.value=manRmm==null?'':String(round(manRmm/uf,curUnit))}
+    else{const v=num('reqR');if(v!==null)manRmm=v*uf}
+    e.readOnly=false;rAuto=false;
+    if(nt)nt.textContent=' – required (this die has no radius stored: type it)';
+  }
 }
 function ntNote(){
   $('nt_vwrap').style.display=$('nt_type').value==='die'?'':'none';
+  $('nt_rwrap').style.display=$('nt_type').value==='die'?'':'none';
   $('nt_note').textContent=$('nt_type').value==='punch'
     ?'Punch outline: tip at 0,0, y up, +x toward the back (ram side) of the machine. List the points around the profile, tip first.'
     :'Die outline: top shoulder plane at y=0, the V in use centred on x=0, body below (negative y).';
@@ -1494,6 +1521,7 @@ function comboParams(base,P,D){
   p.V=D.V;p.dAng=D.angle||null;p.dH=D.height||null;p.dMax=D.maxLoad||null;
   p.punch=mirrorIf(parsePts(P.outline||''),!!P.mirror);
   p.die=mirrorIf(parsePts(D.outline||''),!!P.mirror);
+  if(D.R!=null){p.reqR=D.R;p.rFromDie=true}else if(base.rFromDie){p.reqR=null;p.rFromDie=false}
   return p;
 }
 /* shop rule: BIU punches and ES dies come first */
@@ -1770,9 +1798,9 @@ function fdModel(){
   const t=(num('t')||0)*uf;
   if(!(t>0))return {err:'Enter the thickness in the Material section (Bend Finder tab).'};
   const mat=$('mat').value,mn0=FD_MATS[mat]||mat;
-  let R,rsrc='the inside radius of the Material section',rauto=false,rV=0;
+  let R,rsrc=(rAuto?'the radius of die '+sel.die.replace(/ \(.*$/,''):'the inside radius typed in the Material section'),rauto=false,rV=0;
   {const rq=num('reqR');
-    if(!(rq!==null&&rq>=0))return {err:'Enter the inside radius in the Material section (Bend Finder tab). It is required.'};
+    if(!(rq!==null&&rq>=0))return {err:'The selected die has no radius stored: enter the inside radius in the Material section (Bend Finder tab). It is required.'};
     R=rq*uf}
   let K,method='k',bd0=0,a0=90;
   if($('fdMethod').value==='bd'){
@@ -1875,7 +1903,7 @@ function renderFD(){syncK();
   const out=$('fdOut');if(!out)return;
   let m;try{m=fdModel()}catch(e){m={err:'Could not calculate: '+e.message}}
   if(m.err){fdText='';$('fdInfo').textContent='';fdLast=null;out.innerHTML=`<div class="card"><div class="note" style="margin-top:0">${m.err}</div></div>`;try{renderCal()}catch(x){console.error(x)}return}
-  $('fdInfo').textContent=`Thickness ${fd2(m.t)} mm · material ${FD_MATS[m.mat]||m.mat}, ${m.method==='bd'?`bend deduction ${m.bd0} mm on a ${m.a0}° bend (equivalent K = ${m.K.toFixed(3)})`:`K = ${m.K}`} · inside radius ${m.R.toFixed(3)} mm · ${m.n-1} bend${m.n>2?'s':''}.`;
+  $('fdInfo').textContent=`Thickness ${fd2(m.t)} mm · material ${FD_MATS[m.mat]||m.mat}, ${m.method==='bd'?`bend deduction ${m.bd0} mm on a ${m.a0}° bend (equivalent K = ${m.K.toFixed(3)})`:`K = ${m.K}`} · inside radius ${m.R.toFixed(3)} mm${rAuto?' (die '+sel.die.replace(/ \(.*$/,'')+')':''} · ${m.n-1} bend${m.n>2?'s':''}.`;
   let h='',sum=`Flat dimensions – t ${fd2(m.t)} mm, ${FD_MATS[m.mat]||m.mat} ${m.method==='bd'?'bend deduction '+m.bd0+' mm at '+m.a0+'° (K '+m.K.toFixed(3)+')':'K '+m.K}, inside radius ${m.R.toFixed(3)} mm\n`;
   h+=`<div class="verdict ${m.E.length?'v-warn':'v-ok'}">Flat blank ${fdMM(m.W)} wide${m.L>0?' × '+fdMM(m.L)+' long':''}<small>${m.E.length?m.E.length+' note'+(m.E.length>1?'s':'')+' below.':'Bend lines are the middle of each bend zone; the gauge is the distance from the sheet edge to the bend line (the V centre).'}</small></div>`;
   sum+=`Flat width ${fdMM(m.W)}${m.L>0?', length '+fdMM(m.L):''}\n`;
@@ -2122,7 +2150,7 @@ $('impCopy').onclick=async()=>{
 
 $('nt_add').onclick=()=>{
   const k=$('nt_type').value,name=$('nt_name').value.trim();
-  const ang=parseFloat($('nt_ang').value),h=parseFloat($('nt_h').value),mx=parseFloat($('nt_max').value),V=parseFloat($('nt_v').value);
+  const ang=parseFloat($('nt_ang').value),h=parseFloat($('nt_h').value),mx=parseFloat($('nt_max').value),V=parseFloat($('nt_v').value),Rr=parseFloat($('nt_R').value);
   const out=$('nt_out').value.trim();
   if(!name)return ntMsg('Enter a name.',true);
   if(toolsOf(k).some(t=>t.name===name))return ntMsg('A '+k+' with that name already exists.',true);
@@ -2131,7 +2159,7 @@ $('nt_add').onclick=()=>{
   if(k==='punch'&&!(mx>0))return ntMsg('Enter the punch max load (kN/m).',true);
   if(k==='die'&&!(V>0))return ntMsg('Enter the V opening.',true);
   if(out&&!parsePts(out))return ntMsg('Outline needs at least 3 valid x,y points (or leave it empty to skip collision checks for this tool).',true);
-  const tool=k==='punch'?{name,angle:ang,height:h,maxLoad:mx,mirror:false,outline:out}:{name,V,angle:ang,height:h,maxLoad:mx>0?mx:null,outline:out};
+  const tool=k==='punch'?{name,angle:ang,height:h,maxLoad:mx,mirror:false,outline:out}:Object.assign({name,V,angle:ang,height:h,maxLoad:mx>0?mx:null,outline:out},Rr>=0?{R:Rr}:{});
   userTools[k].push(tool);sel[k]=name;saveTools();fillSelects();applyTools();calc();
   ntMsg('Added "'+name+'" and selected it.');
   $('nt_name').value='';
