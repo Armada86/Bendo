@@ -73,3 +73,9 @@ The Projects dialog is `position:fixed` inside the component iframe, whose heigh
 - The "Equations" button (`#eqBtn`, top right of the title row) opens `#eqPage`, a read-only page (no inputs) that lists every formula: symbols, inside radius, flat dimensions, force and tool limits, geometry, sequence cost. `eqToggle()` adds `body.eqopen`, which hides the rest of the app; the nopj rule keeps `#eqPage` allowed so it also opens with no project open.
 - **If a formula, threshold or weight in the code changes, change the matching line in `#eqPage` in the same step** (force `evalBend`/`quickForce`, V/t limits, 0.85/0.8 warnings, 0.7·V flange, `stageGeom`, `plan` cost weights, `fdModel`). Every number on the page was checked against the code when it was written.
 - Tests: `scripts/equations_page_test.js` (artifact build), `scripts/streamlit_equations_test.js` (frame grows to ~4000 px and shrinks back).
+
+## K suggestion from the generic table
+- Under the K-factor box (K mode only) `#kSug` shows a suggestion from the user's generic K table: `K_TBL` (air bending / bottoming × aluminium soft / aluminium medium / steel hard × R/t rows ≤1, ≤3, >3) in `kSuggest()`, called at the end of `syncK()`. Inputs: material (`#mat`), thickness, inside radius, bend type (`#rMode`: bottomed uses the bottoming rows, air and typed use air bending; typed says "assumed").
+- Column: `#kCls` (project setting, default Automatic): aluminium → soft, stainless and mild steel → steel hard, brass/bronze/custom have no column until the user picks one. It never changes K by itself: the "Use K = …" button copies the value into the K box of the selected material. Coining rows of the table are not used (no coining mode).
+- The table is also on the Equations page ("Suggested K from the generic table"). Change both together.
+- Tests: `scripts/k_suggestion_test.js` (artifact build), `scripts/streamlit_k_suggestion_test.js`.

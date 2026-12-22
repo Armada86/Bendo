@@ -95,6 +95,7 @@ td.tg{width:1%;white-space:nowrap}
 label[hidden]{display:none!important}
 .fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.ksug{margin-top:8px;display:grid;gap:6px;border-top:1px dashed var(--line);padding-top:8px}.ksug[hidden]{display:none}#kUse{justify-self:start}
 h1{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #eqBtn{font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px}
 #eqPage[hidden]{display:none!important}
@@ -154,7 +155,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(#eqPage):not(script){display:n
 <label>Springback allowance (°)<input id="sb" type="number" step="0.5" value="3"></label>
 <label>Bend length (<span class="uu">mm</span>)<input id="L" type="text" inputmode="text" autocomplete="off" value="1000" placeholder="decimal or fraction"></label>
 <label>Bend type<select id="rMode"><option value="air">Air bend (radius from the V)</option><option value="bot">Bottomed (radius of the punch tip)</option><option value="typ">I type the radius</option></select></label><label id="rFacLbl">Air-bend radius factor (× V)<input id="rFac" type="text" inputmode="decimal" autocomplete="off" placeholder="0.16"></label>
-<label>Inside radius (<span class="uu">mm</span>)<span id="reqRnote"></span><input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div></div>
+<label>Inside radius (<span class="uu">mm</span>)<span id="reqRnote"></span><input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div><div id="kSug" class="ksug"><label>K table column<select id="kCls"><option value="auto">Automatic (from the material)</option><option value="as">Aluminium – soft</option><option value="am">Aluminium – medium</option><option value="st">Steel – hard</option></select></label><div class="note" id="kSugTxt" style="margin:0"></div><button id="kUse" type="button" class="sm" hidden></button></div></div>
 </div>
 <div class="note" id="tHint" style="margin-top:6px"></div>
 <div class="note">Thickness, bend length and radius accept decimals or fractions – 0.125, 1/8, 3/16, 1 1/2 – and an optional unit (3.2mm, 1/8 in). Thickness 2 mm and bend length 1000 mm are placeholders – set the real values. Switching units converts the numbers already entered. Strength and springback presets are typical values only; use your mill-cert numbers.</div>
@@ -453,6 +454,20 @@ function blobToB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.
 <div class="eqf">&Delta;<i>BA</i> = <i>&alpha;</i><sub>rad</sub> &middot; 0.05 &middot; <i>t</i> &nbsp;&nbsp;(for a K change of 0.05)</div>
 <div class="eqf">Change of the leg&rsquo;s bend-line-to-bend-line distance = &Sigma; &Delta;<i>BA</i> / 2 over the bends at its ends</div>
 
+<h3>Suggested K from the generic table</h3>
+<div class="eqn">Shown under the K-factor box when the thickness and the inside radius are known. It is a starting value only. The row follows <i>R</i> / <i>t</i> and the column follows the material (aluminium soft or medium, steel hard; the K table column box overrides the automatic choice). A typed radius is read as air bending.</div>
+<table class="eqtbl">
+<tr><th rowspan="2">Method and radius</th><th colspan="2">Aluminium</th><th>Steel</th></tr>
+<tr><th>Soft</th><th>Medium</th><th>Hard</th></tr>
+<tr><td colspan="4"><b>Air bending</b></td></tr>
+<tr><td><i>R</i> / <i>t</i> &le; 1</td><td>0.33</td><td>0.38</td><td>0.40</td></tr>
+<tr><td>1 &lt; <i>R</i> / <i>t</i> &le; 3</td><td>0.40</td><td>0.43</td><td>0.45</td></tr>
+<tr><td><i>R</i> / <i>t</i> &gt; 3</td><td>0.50</td><td>0.50</td><td>0.50</td></tr>
+<tr><td colspan="4"><b>Bottoming</b></td></tr>
+<tr><td><i>R</i> / <i>t</i> &le; 1</td><td>0.42</td><td>0.44</td><td>0.46</td></tr>
+<tr><td>1 &lt; <i>R</i> / <i>t</i> &le; 3</td><td>0.46</td><td>0.47</td><td>0.48</td></tr>
+<tr><td><i>R</i> / <i>t</i> &gt; 3</td><td>0.50</td><td>0.50</td><td>0.50</td></tr>
+</table>
 <h3>Calibration from a measured part</h3>
 <div class="eqf"><i>K</i><sub>c</sub> = [ ( <i>W</i><sub>measured</sub> &minus; &Sigma; ( <i>M</i><sub>i</sub> &minus; setbacks<sub>i</sub> ) ) / &Sigma; <i>&alpha;</i><sub>rad</sub> &minus; <i>R</i> ] / <i>t</i></div>
 <div class="eqn"><i>M</i><sub>i</sub> is the measured length of leg <i>i</i> (outside or inside, as marked). Radius and K cannot be separated from one 90&deg; part, so <i>K</i><sub>c</sub> only holds for the radius used.</div>
@@ -1445,7 +1460,7 @@ function setMode(m){
 }
 
 /* ---------- persistence (convenience only) ---------- */
-const IDS=['m_tabH','m_ramF','m_bedF','m_bedB','m_ton','m_len','m_cols','m_day','m_throat','ph_H','dh_H','mat','TS','sb','fk_ss','fk_ms','fk_al','fk_br','fk_bz','fk_cu','fdMethod','rMode','fr_ss','fr_ms','fr_al','fr_br','fr_bz','fr_cu','fb_ss','fb_ms','fb_al','fb_br','fb_bz','fb_cu','fa_ss','fa_ms','fa_al','fa_br','fa_bz','fa_cu'];
+const IDS=['kCls','m_tabH','m_ramF','m_bedF','m_bedB','m_ton','m_len','m_cols','m_day','m_throat','ph_H','dh_H','mat','TS','sb','fk_ss','fk_ms','fk_al','fk_br','fk_bz','fk_cu','fdMethod','rMode','fr_ss','fr_ms','fr_al','fr_br','fr_bz','fr_cu','fb_ss','fb_ms','fb_al','fb_br','fb_bz','fb_cu','fa_ss','fa_ms','fa_al','fa_br','fa_bz','fa_cu'];
 function saveState(){
   try{
     const o={f:{}};
@@ -2075,11 +2090,34 @@ function fdSvg(m){
   }
   return `<svg viewBox="0 0 ${VW} ${yt+24}" role="img" aria-label="Flat pattern with bend lines and dimensions">${o}</svg>`;
 }
+/* K-factor suggestion from the generic table: [0..1 x thickness, 1..3 x thickness, over 3 x thickness] */
+const K_TBL={air:{as:[0.33,0.40,0.50],am:[0.38,0.43,0.50],st:[0.40,0.45,0.50]},bot:{as:[0.42,0.46,0.50],am:[0.44,0.47,0.50],st:[0.46,0.48,0.50]}};
+const K_CLS={as:'aluminium, soft',am:'aluminium, medium',st:'steel, hard'};
+let kSugVal=null;
+function kSuggest(bd){
+  const box=$('kSug');if(!box)return;
+  box.hidden=!!bd;kSugVal=null;
+  if(bd)return;
+  const txt=$('kSugTxt'),btn=$('kUse');btn.hidden=true;
+  const mat=$('mat').value,sel=$('kCls').value;
+  const cls=sel!=='auto'?sel:(mat==='al'?'as':(mat==='ss'||mat==='ms')?'st':null);
+  if(!cls){txt.textContent='The generic table has no column for '+(FD_MATS[mat]||mat)+'. Pick one in the box above to get a suggestion.';return}
+  const t=num('t'),R=num('reqR');
+  if(!(t>0)||R===null||!(R>=0)){txt.textContent='Enter the thickness and the inside radius to get a K suggestion from the generic table.';return}
+  const ratio=R/t,row=ratio<=1?0:ratio<=3?1:2;
+  const bot=$('rMode').value==='bot',k=K_TBL[bot?'bot':'air'][cls][row];
+  const rn=['inside radius up to the thickness','inside radius from 1× to 3× the thickness','inside radius over 3× the thickness'][row];
+  kSugVal=k;
+  const cur=parseFloat($('kShow').value);
+  txt.textContent='Generic table: K = '+k.toFixed(2)+' ('+K_CLS[cls]+', '+(bot?'bottoming':'air bending')+(!bot&&$('rMode').value==='typ'?' assumed':'')+', '+rn+', R/t = '+ratio.toFixed(2)+'). It is only a starting value – calibrate K from a measured part.'+(Math.abs(cur-k)<0.0005?' This is the K in the box.':'');
+  if(!(Math.abs(cur-k)<0.0005)){btn.textContent='Use K = '+k.toFixed(2);btn.hidden=false}
+}
 function syncK(f){
   const m=$('mat').value,bd=$('fdMethod')&&$('fdMethod').value==='bd',foc=document.activeElement;
   const put=(a,b)=>{const x=$(a),y=$(b);if(x&&y&&(f||foc!==x))x.value=y.value};
   put('kShow','fk_'+m);put('bdShow','fb_'+m);put('baShow','fa_'+m);put('rFac','fr_'+m);
   if($('kLbl')){$('kLbl').hidden=bd;$('bdLbl').hidden=!bd;$('baLbl').hidden=!bd}
+  try{kSuggest(bd)}catch(e){console.error(e)}
 }
 function renderFD(){syncK();
   const out=$('fdOut');if(!out)return;
@@ -2235,6 +2273,8 @@ function eqToggle(on){
 }
 $('eqBtn').onclick=()=>eqToggle($('eqPage').hidden);
 $('eqBack').onclick=()=>eqToggle(false);
+$('kUse').onclick=()=>{if(kSugVal===null)return;const e=$('kShow');e.value=kSugVal.toFixed(2);e.dispatchEvent(new Event('input',{bubbles:true}))};
+$('kCls').addEventListener('change',()=>{try{saveState();syncK(true);later()}catch(x){console.error(x)}});
 let timer=null;
 const later=()=>{clearTimeout(timer);timer=setTimeout(calc,180)};
 function setUnitLabels(){document.querySelectorAll('.uu').forEach(e=>e.textContent=curUnit)}
@@ -2396,6 +2436,7 @@ function sbApply(st){
   curUnit=st.unit||'mm';if($('unit'))$('unit').value=curUnit;
   fillSelects();applyTools();
   if(!('rMode' in st.f))$('rMode').value='typ';
+  if(!('kCls' in st.f))$('kCls').value='auto';
   Object.entries(st.f).forEach(([id,v])=>{const e=$(id);if(!e||id==='unit')return;if(e.type==='checkbox')e.checked=v==='1';else e.value=v});
   rAuto=false; /* the loaded radius is taken as it was saved; the bend type recomputes it if it is automatic */
   setUnitLabels();

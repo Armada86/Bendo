@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:760,height:1200},deviceScaleFactor:1.5});
 const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|metrics/.test(m.text()))errs.push('console:'+m.text().slice(0,150))});
-await pg.goto(process.argv[2]);await pg.waitForTimeout(6000);const f=pg;
+await pg.goto(process.argv[2]);await pg.waitForTimeout(6000);const f=pg;await f.evaluate(()=>pjOpened('t','T'));await pg.waitForTimeout(800);
 console.log('default verdict:',(await f.$eval('#outTop',e=>e.innerText.slice(0,40))).replace(/\n/g,' | '));
 await f.fill('#t','3.18');await f.selectOption('#rMode','typ');await f.fill('#reqR','1.016');await f.fill('#L','1405.84');
 await f.evaluate(()=>{rows=[{len:101.6,ang:null,io:'o'},{len:66.04,ang:90,io:'i',crit:true},{len:NaN,ang:90,io:'o'}];resetManual();renderProfile();calc()});
