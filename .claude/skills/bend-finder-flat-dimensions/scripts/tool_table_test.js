@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');
+(async()=>{for(const w of [900,390]){const b=await chromium.launch();const pg=await b.newPage({viewport:{width:w,height:1000}});
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto(process.argv[2]);await pg.waitForTimeout(1500);
+await pg.evaluate(()=>{pjOpened('t','T')});await pg.waitForTimeout(500);
+const lab=await pg.$$eval('#selD option',o=>o.map(x=>x.textContent).find(x=>/ES-V35/.test(x)));
+await pg.selectOption('#selD',{label:lab});await pg.waitForTimeout(600);
+const t=await pg.$$eval('#toolTbl tr',r=>r.map(x=>[...x.children].map(c=>c.textContent).join(' | ')));
+if(w===900)console.log(t.join('\n'));
+console.log(w,'toolInfo text:',JSON.stringify(await pg.$eval('#toolInfo',e=>e.textContent)),'| table fits:',await pg.$eval('#toolTbl',e=>e.scrollWidth<=e.clientWidth+1),'| ERRS',errs.filter(e=>!/NaN/.test(e)));
+await pg.locator('#toolTbl').screenshot({path:process.argv[3]+'_'+w+'.png'});await b.close()}})();

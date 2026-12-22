@@ -95,6 +95,12 @@ td.tg{width:1%;white-space:nowrap}
 label[hidden]{display:none!important}
 .fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+#toolTbl{overflow-x:auto;margin-top:8px}
+.tooltbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tooltbl th,.tooltbl td{border:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}
+.tooltbl th{background:var(--nabg);color:var(--mute);font-weight:600}
+.tooltbl td.nm{white-space:normal}
+@media(max-width:520px){.tooltbl{font-size:11px}.tooltbl th,.tooltbl td{padding:3px 2px;white-space:normal;overflow-wrap:anywhere}.tooltbl th{overflow-wrap:normal;font-size:10px}}
 #reqR[readonly]{background:var(--nabg);color:var(--mute);cursor:default}
 body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important}#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
 .pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
@@ -178,6 +184,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 </div>
 </div>
 <svg id="toolDiagram" role="img" aria-label="Selected punch and die with dimensions"></svg>
+<div id="toolTbl"></div>
 <div class="note" id="toolInfo"></div>
 <div class="btns"><button id="sugBtn" class="pri sm" disabled hidden style="display:none">Suggest tools for this shape</button><span id="sugHint" class="note" style="margin:0"></span></div>
 <div id="sug"></div>
@@ -1417,7 +1424,18 @@ function applyTools(){
     $('V').value=D.V;$('d_ang').value=D.angle??'';$('d_H').value=D.height??'';$('d_max').value=D.maxLoad??'';
     $('diePts').value=D.outline||'';
   }
-  $('toolInfo').textContent=(HD?`Punch holder ${HD.name}: H${HD.height} mm, ${HD.maxLoad} kN/m. `:'')+(DH?`Die holder ${DH.name}: H${DH.height} mm under the die. `:(sel.dholder==='uni'?'This die sits straight on the table (no holder). ':''))+(P?`Punch ${P.name}: ${P.angle}°, H${P.height} mm, ${P.maxLoad} kN/m. `:'')+(D?`Die ${D.name}: V${D.V}, ${D.angle??'?'}°, ${D.height??'?'} mm high${D.maxLoad?`, ${D.maxLoad} kN/m`:''}.`:'');
+  {
+    const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const c=v=>v==null||v===''||Number.isNaN(v)?'–':esc(v);
+    const row=(kind,nm,ang,h,v,r,ml)=>`<tr><td>${kind}</td><td class="nm">${c(nm)}</td><td>${c(ang)}</td><td>${c(h)}</td><td>${c(v)}</td><td>${c(r)}</td><td>${c(ml)}</td></tr>`;
+    let h='<table class="tooltbl"><tr><th>Tool</th><th>Name</th><th>Angle (°)</th><th>Height (mm)</th><th>V (mm)</th><th>R (mm)</th><th>Max (kN/m)</th></tr>';
+    h+=row('Punch holder',HD&&HD.name,null,HD&&HD.height,null,null,HD&&HD.maxLoad);
+    h+=row('Punch',P&&P.name,P&&P.angle,P&&P.height,null,null,P&&P.maxLoad);
+    h+=row('Die holder',DH?DH.name:(sel.dholder==='uni'?'none (die sits on the table)':null),null,DH&&DH.height,null,null,null);
+    h+=row('Die',D&&D.name,D&&D.angle,D&&D.height,D&&D.V,D&&D.R,D&&D.maxLoad);
+    $('toolTbl').innerHTML=h+'</table>';
+    $('toolInfo').textContent='';
+  }
   syncDieR();
 }
 /* the part's inside radius is the radius engraved on the selected die; dies without one use the radius typed in the box */
@@ -1430,7 +1448,6 @@ function syncDieR(){
     if(e.value!==sv)e.value=sv;
     e.readOnly=true;rAuto=true;
     if(nt)nt.textContent=' – from the selected die ('+D.name.replace(/ \(.*$/,'')+', R'+D.R+' mm)';
-    const ti=$('toolInfo');if(ti&&!/Die radius/.test(ti.textContent))ti.textContent+=' Die radius R'+D.R+" mm is used as the part's inside radius.";
   }else{
     if(rAuto){e.value=manRmm==null?'':String(round(manRmm/uf,curUnit))}
     else{const v=num('reqR');if(v!==null)manRmm=v*uf}
