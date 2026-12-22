@@ -9,7 +9,7 @@ ok('radius label says required',/required/.test(await pg.$eval('label:has(#reqR)
 ok('Bend Finder asks for the radius',/inside radius/i.test(await pg.$eval('#out',e=>e.innerText)));
 ok('Flat tab asks for the radius',/inside radius/i.test(await fd()));
 ok('profile diagram still drawn',(await pg.$eval('#preview',e=>e.innerHTML.length))>100);
-await pg.fill('#reqR','5');await pg.waitForTimeout(500);
+await pg.selectOption('#rMode','typ');await pg.fill('#reqR','5');await pg.waitForTimeout(500);
 ok('method select present, K box visible, BD boxes hidden',await pg.isVisible('#kShow')&&!(await pg.isVisible('#bdShow')));
 await pg.fill('#kShow','0.4');await pg.waitForTimeout(600);
 let t=await fd();console.log('K mode:',t.match(/Flat blank [^|]{0,60}/)?.[0],'|',t.match(/Thickness[^·]*·[^·]*·[^·]*·/)?.[0]);

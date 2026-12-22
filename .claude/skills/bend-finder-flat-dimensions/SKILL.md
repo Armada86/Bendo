@@ -61,9 +61,10 @@ A fresh page (and a page after Delete) shows only the title and the Projects bar
 ## Dialogs inside the Streamlit iframe
 The Projects dialog is `position:fixed` inside the component iframe, whose height follows the page. With nothing shown but the menu the iframe is only ~230 px tall and the dialog was clipped. `pjDialog()` therefore sets `document.body.style.minHeight='700px'` while a dialog is open and `pjClose()` clears it; `.pjbox` scrolls inside itself (`max-height:calc(100vh - 90px)`). Test: `scripts/streamlit_modal_phone_test.js`.
 
-## Inside radius comes from the selected die
-- Each die in `BUILTIN` may carry `R` (mm, engraved on the die). Set in `DIE_R` inside the BUILTIN IIFE; user-added dies get an optional "Radius R" box. The Die dropdown shows `· R3.5`.
-- `syncDieR()` (called from `readParams` and at the end of `applyTools`) puts the die's R into `#reqR` and makes it read-only (`rAuto`). A die with no `R` leaves the box editable and restores the radius typed before (`manRmm`).
-- `comboParams` gives every candidate die its own radius, so Auto calculate and the Flat tab use the radius of the die that gets picked. `p.rFromDie` switches off the air-bend "Inside radius" warning.
-- A blank radius no longer stops the tool search (`setSug` ignores the radius error); the radius error still stops the checks until a die with R is picked or the radius is typed.
-- All built-in dies now have R (OZU-035 R5, OZU-805 R0.99, OZU-822 R8). ES-V16 R2, ES-V22 R2.5, ES-V35 R3, ES-V50 R4 (from the controller). Tests: `scripts/die_radius_test.js`, `scripts/streamlit_die_radius_test.js`.
+## Inside radius follows the bend type
+- Technically the part's inside radius is NOT the die shoulder radius. Air bending: set by the V opening (~0.16 × V, factor per material in `fr_*`, edited in `#rFac`). Bottomed: the tip radius of the punch (`R` on the punch). The user can also type it.
+- Material section: `#rMode` (air / bot / typ), `#rFac` (factor, air only), `#reqR` (locked when automatic, note in `#reqRnote`). `syncDieR()` (called from `readParams` and at the end of `applyTools`) computes it and sets `rAuto`/`rSrc`; `comboParams` gives every candidate pair its own radius (air: factor × that die's V; bottomed: that punch's R), so Auto calculate and the Flat tab use the radius of the pair it picks.
+- Old saved projects without `rMode` load as "I type the radius" and keep their typed value (`sbApply`).
+- Tool radii live in the tool data: dies `DIE_R` (inside the BUILTIN IIFE), punches `PR` just before the HOLDERS comment. They show in the Die/Punch dropdowns and in the tools table (R column). User-added tools get an optional radius box. A punch with no `R` (9.75in GooseNeck) needs a typed radius in Bottomed mode.
+- Label values beat the controller screen. Punch labels: BIU-023 86° R1 H163 650; BIU-021 28° R1 H163 700; BIU-226 45° R1 H163 400; BIU-004 60° R3 H98 1600. Dies: see bend-finder-tools.
+- Tests: `scripts/bend_type_test.js`, `scripts/streamlit_bend_type_test.js` (restart streamlit before the Streamlit tests: the in-memory store keeps old projects between runs).

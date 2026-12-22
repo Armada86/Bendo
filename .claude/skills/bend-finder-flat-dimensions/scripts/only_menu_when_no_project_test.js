@@ -9,7 +9,7 @@ await pg.screenshot({path:process.argv[3]});
 await pg.click('#pjNew');await pg.fill('#pjBody input','Job A');await pg.click('#pjBody button.pri');await pg.waitForTimeout(800);
 console.log('after New:',JSON.stringify(await vis()));
 await pg.evaluate(()=>{rows=[{len:101.6,ang:null,io:'o'},{len:66.04,ang:90,io:'i',crit:true},{len:41.7,ang:90,io:'o'}];resetManual();renderProfile();calc()});
-await pg.fill('#t','3.18');await pg.fill('#reqR','1.016');await pg.fill('#L','1405.84');await pg.waitForTimeout(500);
+await pg.fill('#t','3.18');await pg.selectOption('#rMode','typ');await pg.fill('#reqR','1.016');await pg.fill('#L','1405.84');await pg.waitForTimeout(500);
 await pg.click('#pjSave');await pg.waitForTimeout(800);
 await pg.evaluate(()=>{pjBlank(true);pj.key=null;pj.name='';pjSetBase(false);pjRefresh()});await pg.waitForTimeout(600);console.log('closed:',JSON.stringify(await vis()));
 await pg.click('#pjLoad');await pg.waitForTimeout(700);

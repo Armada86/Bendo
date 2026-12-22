@@ -141,7 +141,8 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 <label>Tensile strength (N/mm²)<input id="TS" type="number" value="706"></label>
 <label>Springback allowance (°)<input id="sb" type="number" step="0.5" value="3"></label>
 <label>Bend length (<span class="uu">mm</span>)<input id="L" type="text" inputmode="text" autocomplete="off" value="1000" placeholder="decimal or fraction"></label>
-<label>Inside radius (<span class="uu">mm</span>)<span id="reqRnote"> – from the selected die</span><input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div></div>
+<label>Bend type<select id="rMode"><option value="air">Air bend (radius from the V)</option><option value="bot">Bottomed (radius of the punch tip)</option><option value="typ">I type the radius</option></select></label><label id="rFacLbl">Air-bend radius factor (× V)<input id="rFac" type="text" inputmode="decimal" autocomplete="off" placeholder="0.16"></label>
+<label>Inside radius (<span class="uu">mm</span>)<span id="reqRnote"></span><input id="reqR" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 1.016"></label><div class="fbox"><div class="ft">Flat length – used by the Flat Dimensions tab</div><div class="grid g3"><label>Flat length from<select id="fdMethod"><option value="k">K-factor</option><option value="bd">Bend deduction</option></select></label><label id="kLbl">K-factor<input id="kShow" type="text" inputmode="decimal" autocomplete="off" placeholder="0.40"></label><label id="bdLbl" hidden>Bend deduction (mm), one bend<input id="bdShow" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.89"></label><label id="baLbl" hidden>…measured on a bend of (°)<input id="baShow" type="text" inputmode="decimal" autocomplete="off" placeholder="90"></label></div></div>
 </div>
 <div class="note" id="tHint" style="margin-top:6px"></div>
 <div class="note">Thickness, bend length and radius accept decimals or fractions – 0.125, 1/8, 3/16, 1 1/2 – and an optional unit (3.2mm, 1/8 in). Thickness 2 mm and bend length 1000 mm are placeholders – set the real values. Switching units converts the numbers already entered. Strength and springback presets are typical values only; use your mill-cert numbers.</div>
@@ -199,7 +200,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 <label>Height (mm)<input id="nt_h" type="number" step="any"></label>
 <label>Max load (kN/m)<input id="nt_max" type="number" step="any"></label>
 <label id="nt_vwrap" style="display:none">V opening (mm)<input id="nt_v" type="number" step="any"></label>
-<label id="nt_rwrap" style="display:none">Radius R engraved on the die (mm) – optional<input id="nt_R" type="number" step="any"></label>
+<label id="nt_rwrap">Radius R engraved on the tool (mm) – optional<input id="nt_R" type="number" step="any"></label>
 </div>
 <label style="margin-top:8px">Outline – x,y in mm, one point per line<textarea id="nt_out"></textarea></label>
 <div class="note" id="nt_note"></div>
@@ -315,6 +316,12 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 <input id="fk_br" type="number" step="0.01" value="0.40">
 <input id="fk_bz" type="number" step="0.01" value="0.40">
 <input id="fk_cu" type="number" step="0.01" value="0.40">
+<input id="fr_ss" type="text" value="0.16">
+<input id="fr_ms" type="text" value="0.16">
+<input id="fr_al" type="text" value="0.16">
+<input id="fr_br" type="text" value="0.16">
+<input id="fr_bz" type="text" value="0.16">
+<input id="fr_cu" type="text" value="0.16">
 </div>
 </div>
 <div id="fdOut"></div>
@@ -1085,7 +1092,7 @@ function calc(){
   const out=$('out');$('outTop').innerHTML='';
   const errs=[];
   ['t','TS','V','L','pAng','pH','pMax','mTon','mLen','mCols','mDay','mThroat'].forEach(k=>{if(!(p[k]>0))errs.push(`Enter a valid value for ${k==='t'?'thickness':k==='L'?'bend length':k}.`)});
-  if(p.reqR===null)errs.push('The selected die has no radius stored: enter the inside radius in the Material section. It is required.');
+  if(p.reqR===null)errs.push('The inside radius is missing. In the Material section, set the Bend type (air-bend factor, or a punch with a stored radius) or choose "I type the radius".');
   const missing=[];
   rows.forEach((r,i)=>{
     if(!(r.len>0))missing.push(`segment ${i+1} length`);
@@ -1292,7 +1299,7 @@ function setMode(m){
 }
 
 /* ---------- persistence (convenience only) ---------- */
-const IDS=['m_tabH','m_ramF','m_bedF','m_bedB','m_ton','m_len','m_cols','m_day','m_throat','ph_H','dh_H','mat','TS','sb','fk_ss','fk_ms','fk_al','fk_br','fk_bz','fk_cu','fdMethod','fb_ss','fb_ms','fb_al','fb_br','fb_bz','fb_cu','fa_ss','fa_ms','fa_al','fa_br','fa_bz','fa_cu'];
+const IDS=['m_tabH','m_ramF','m_bedF','m_bedB','m_ton','m_len','m_cols','m_day','m_throat','ph_H','dh_H','mat','TS','sb','fk_ss','fk_ms','fk_al','fk_br','fk_bz','fk_cu','fdMethod','rMode','fr_ss','fr_ms','fr_al','fr_br','fr_bz','fr_cu','fb_ss','fb_ms','fb_al','fb_br','fb_bz','fb_cu','fa_ss','fa_ms','fa_al','fa_br','fa_bz','fa_cu'];
 function saveState(){
   try{
     const o={f:{}};
@@ -1377,6 +1384,9 @@ const BUILTIN={
       outline:ptsText([[0,0],[4.5,20.1],[-1,24.9],[-1,130.6],[10.8,148.4],[10.8,163],[-15.3,163],[-15.3,61.8]])}
   );
 })();
+/* tip radius R and max load from the manufacturer labels (the label wins over the controller screen) */
+{const PR={'BIU-023':1,'BIU-021':1,'BIU-226':1,'BIU-004':3},PL={'BIU-004':1600,'BIU-021':700,'BIU-226':400};
+ BUILTIN.punch.forEach(q=>{if(PR[q.name]!=null)q.R=PR[q.name];if(PL[q.name]!=null)q.maxLoad=PL[q.name]})}
 /* Punch holders (controller PUN. HOLD. tab). NSCL: fit DOUBLE, upper fit WILA, lower fit UNIVERSAL, H 3.1496 in, resistance 1.20 t/cm. */
 const HOLDERS=[{name:'NSCL',height:80,maxLoad:1177,info:'fit DOUBLE · upper WILA · lower UNIVERSAL'}];
 /* Die holder (controller DIE HOLD. tab, model UNIVERSAL_HOLDER): H 0.7260 in under the die, L1=L2 1.9291 in (98 mm wide), L5 slot 2.3622 in (60 mm), L6 lugs 0.5905 in (15 mm). */
@@ -1405,7 +1415,7 @@ function fillSelects(){
     const list=toolsOf(k);
     if(!list.some(t=>t.name===sel[k]))sel[k]=list[0].name;
     $(k==='punch'?'selP':'selD').innerHTML=list.map(t=>{
-      const lab=k==='punch'?`${t.name} · ${t.angle}° H${t.height}`:`${t.name} · V${t.V} ${t.angle||''}°${t.R!=null?' · R'+t.R:''}`;
+      const lab=k==='punch'?`${t.name} · ${t.angle}° H${t.height}${t.R!=null?' · R'+t.R:''}`:`${t.name} · V${t.V} ${t.angle||''}°${t.R!=null?' · R'+t.R:''}`;
       return `<option value="${t.name.replace(/"/g,'&quot;')}"${t.name===sel[k]?' selected':''}>${lab}${isBuiltin(k,t.name)?'':' · mine'}</option>`;
     }).join('');
   });
@@ -1430,7 +1440,7 @@ function applyTools(){
     const row=(kind,nm,ang,h,v,r,ml)=>`<tr><td>${kind}</td><td class="nm">${c(nm)}</td><td>${c(ang)}</td><td>${c(h)}</td><td>${c(v)}</td><td>${c(r)}</td><td>${c(ml)}</td></tr>`;
     let h='<table class="tooltbl"><tr><th>Tool</th><th>Name</th><th>Angle (°)</th><th>Height (mm)</th><th>V (mm)</th><th>R (mm)</th><th>Max (kN/m)</th></tr>';
     h+=row('Punch holder',HD&&HD.name,null,HD&&HD.height,null,null,HD&&HD.maxLoad);
-    h+=row('Punch',P&&P.name,P&&P.angle,P&&P.height,null,null,P&&P.maxLoad);
+    h+=row('Punch',P&&P.name,P&&P.angle,P&&P.height,null,P&&P.R,P&&P.maxLoad);
     h+=row('Die holder',DH?DH.name:(sel.dholder==='uni'?'none (die sits on the table)':null),null,DH&&DH.height,null,null,null);
     h+=row('Die',D&&D.name,D&&D.angle,D&&D.height,D&&D.V,D&&D.R,D&&D.maxLoad);
     $('toolTbl').innerHTML=h+'</table>';
@@ -1438,26 +1448,33 @@ function applyTools(){
   }
   syncDieR();
 }
-/* the part's inside radius is the radius engraved on the selected die; dies without one use the radius typed in the box */
+/* the part's inside radius follows the bend type: air bend = factor × V of the die; bottomed = tip radius of the punch; or typed */
+let rSrc='';
 function syncDieR(){
-  const e=$('reqR');if(!e)return;
-  const D=toolsOf('die').find(t=>t.name===sel.die),uf=ufac(),nt=$('reqRnote');
-  if(D&&D.R!=null&&D.R>=0){
+  const e=$('reqR'),md=$('rMode');if(!e||!md)return;
+  const mode=md.value,uf=ufac(),nt=$('reqRnote');
+  const D=toolsOf('die').find(t=>t.name===sel.die),P=toolsOf('punch').find(t=>t.name===sel.punch);
+  const r2=x=>Math.round(x*100)/100;
+  let R=null,why='';
+  if(mode==='air'){const f=parseFloat($('rFac').value);
+    if(D&&D.V>0&&f>0){R=f*D.V;rSrc='air bend: '+f+' × V'+D.V;why=' – air bend: '+f+' × V'+D.V+' = '+r2(R)+' mm'}else why=' – enter the air-bend factor'}
+  else if(mode==='bot'){
+    if(P&&P.R!=null){R=P.R;rSrc='bottomed: tip of punch '+P.name;why=' – bottomed: tip radius of '+P.name+' = '+P.R+' mm'}else why=' – this punch has no radius stored: type it (or pick another bend type)'}
+  else why=' – required: type the radius';
+  if(R!==null){
     if(!rAuto){const v=num('reqR');if(v!==null)manRmm=v*uf}
-    const sv=String(round(D.R/uf,curUnit));
-    if(e.value!==sv)e.value=sv;
+    const sv=String(round(R/uf,curUnit));if(e.value!==sv)e.value=sv;
     e.readOnly=true;rAuto=true;
-    if(nt)nt.textContent=' – from the selected die ('+D.name.replace(/ \(.*$/,'')+', R'+D.R+' mm)';
   }else{
-    if(rAuto){e.value=manRmm==null?'':String(round(manRmm/uf,curUnit))}
+    if(rAuto)e.value=manRmm==null?'':String(round(manRmm/uf,curUnit));
     else{const v=num('reqR');if(v!==null)manRmm=v*uf}
     e.readOnly=false;rAuto=false;
-    if(nt)nt.textContent=' – required (this die has no radius stored: type it)';
   }
+  if(nt)nt.textContent=why;
+  if($('rFacLbl'))$('rFacLbl').hidden=mode!=='air';
 }
 function ntNote(){
   $('nt_vwrap').style.display=$('nt_type').value==='die'?'':'none';
-  $('nt_rwrap').style.display=$('nt_type').value==='die'?'':'none';
   $('nt_note').textContent=$('nt_type').value==='punch'
     ?'Punch outline: tip at 0,0, y up, +x toward the back (ram side) of the machine. List the points around the profile, tip first.'
     :'Die outline: top shoulder plane at y=0, the V in use centred on x=0, body below (negative y).';
@@ -1538,7 +1555,9 @@ function comboParams(base,P,D){
   p.V=D.V;p.dAng=D.angle||null;p.dH=D.height||null;p.dMax=D.maxLoad||null;
   p.punch=mirrorIf(parsePts(P.outline||''),!!P.mirror);
   p.die=mirrorIf(parsePts(D.outline||''),!!P.mirror);
-  if(D.R!=null){p.reqR=D.R;p.rFromDie=true}else if(base.rFromDie){p.reqR=null;p.rFromDie=false}
+  {const md=$('rMode').value;
+   if(md==='air'){const f=parseFloat($('rFac').value);p.reqR=f>0&&D.V>0?f*D.V:null;p.rFromDie=true}
+   else if(md==='bot'){p.reqR=P.R!=null?P.R:null;p.rFromDie=true}}
   return p;
 }
 /* shop rule: BIU punches and ES dies come first */
@@ -1815,9 +1834,9 @@ function fdModel(){
   const t=(num('t')||0)*uf;
   if(!(t>0))return {err:'Enter the thickness in the Material section (Bend Finder tab).'};
   const mat=$('mat').value,mn0=FD_MATS[mat]||mat;
-  let R,rsrc=(rAuto?'the radius of die '+sel.die.replace(/ \(.*$/,''):'the inside radius typed in the Material section'),rauto=false,rV=0;
+  let R,rsrc=(rAuto?rSrc:'the inside radius typed in the Material section'),rauto=false,rV=0;
   {const rq=num('reqR');
-    if(!(rq!==null&&rq>=0))return {err:'The selected die has no radius stored: enter the inside radius in the Material section (Bend Finder tab). It is required.'};
+    if(!(rq!==null&&rq>=0))return {err:'The inside radius is missing. In the Material section (Bend Finder tab), set the Bend type or choose "I type the radius".'};
     R=rq*uf}
   let K,method='k',bd0=0,a0=90;
   if($('fdMethod').value==='bd'){
@@ -1913,14 +1932,14 @@ function fdSvg(m){
 function syncK(f){
   const m=$('mat').value,bd=$('fdMethod')&&$('fdMethod').value==='bd',foc=document.activeElement;
   const put=(a,b)=>{const x=$(a),y=$(b);if(x&&y&&(f||foc!==x))x.value=y.value};
-  put('kShow','fk_'+m);put('bdShow','fb_'+m);put('baShow','fa_'+m);
+  put('kShow','fk_'+m);put('bdShow','fb_'+m);put('baShow','fa_'+m);put('rFac','fr_'+m);
   if($('kLbl')){$('kLbl').hidden=bd;$('bdLbl').hidden=!bd;$('baLbl').hidden=!bd}
 }
 function renderFD(){syncK();
   const out=$('fdOut');if(!out)return;
   let m;try{m=fdModel()}catch(e){m={err:'Could not calculate: '+e.message}}
   if(m.err){fdText='';$('fdInfo').textContent='';fdLast=null;out.innerHTML=`<div class="card"><div class="note" style="margin-top:0">${m.err}</div></div>`;try{renderCal()}catch(x){console.error(x)}return}
-  $('fdInfo').textContent=`Thickness ${fd2(m.t)} mm · material ${FD_MATS[m.mat]||m.mat}, ${m.method==='bd'?`bend deduction ${m.bd0} mm on a ${m.a0}° bend (equivalent K = ${m.K.toFixed(3)})`:`K = ${m.K}`} · inside radius ${m.R.toFixed(3)} mm${rAuto?' (die '+sel.die.replace(/ \(.*$/,'')+')':''} · ${m.n-1} bend${m.n>2?'s':''}.`;
+  $('fdInfo').textContent=`Thickness ${fd2(m.t)} mm · material ${FD_MATS[m.mat]||m.mat}, ${m.method==='bd'?`bend deduction ${m.bd0} mm on a ${m.a0}° bend (equivalent K = ${m.K.toFixed(3)})`:`K = ${m.K}`} · inside radius ${m.R.toFixed(3)} mm${rAuto?' ('+rSrc+')':''} · ${m.n-1} bend${m.n>2?'s':''}.`;
   let h='',sum=`Flat dimensions – t ${fd2(m.t)} mm, ${FD_MATS[m.mat]||m.mat} ${m.method==='bd'?'bend deduction '+m.bd0+' mm at '+m.a0+'° (K '+m.K.toFixed(3)+')':'K '+m.K}, inside radius ${m.R.toFixed(3)} mm\n`;
   h+=`<div class="verdict ${m.E.length?'v-warn':'v-ok'}">Flat blank ${fdMM(m.W)} wide${m.L>0?' × '+fdMM(m.L)+' long':''}<small>${m.E.length?m.E.length+' note'+(m.E.length>1?'s':'')+' below.':'Bend lines are the middle of each bend zone; the gauge is the distance from the sheet edge to the bend line (the V centre).'}</small></div>`;
   sum+=`Flat width ${fdMM(m.W)}${m.L>0?', length '+fdMM(m.L):''}\n`;
@@ -2068,6 +2087,7 @@ const later=()=>{clearTimeout(timer);timer=setTimeout(calc,180)};
 function setUnitLabels(){document.querySelectorAll('.uu').forEach(e=>e.textContent=curUnit)}
 
 document.addEventListener('input',e=>{
+  if(e.target.id==='rFac'){const el=$('fr_'+$('mat').value),v=parseFloat(e.target.value);if(el&&v>0&&v<1){el.value=e.target.value.trim();try{saveState();syncDieR();renderFD();later()}catch(x){console.error(x)}}return}
   if(e.target.id==='kShow'){const el=$('fk_'+$('mat').value),v=parseFloat(e.target.value);if(el&&v>0&&v<1){el.value=e.target.value.trim();try{saveState();renderFD();later()}catch(x){console.error(x)}}return}
   if(e.target.id==='bdShow'||e.target.id==='baShow'){const el=$((e.target.id==='bdShow'?'fb_':'fa_')+$('mat').value);if(el){el.value=e.target.value.trim();try{saveState();renderFD();later()}catch(x){console.error(x)}}return}
   if(e.target.closest&&e.target.closest('#tabFD')){try{renderFD();saveState()}catch(x){console.error(x)}return}
@@ -2090,6 +2110,7 @@ document.addEventListener('click',async e=>{const ub=e.target&&e.target.closest&
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='mat')setTimeout(()=>{try{syncK(true)}catch(x){}},0);
+  if(t.id==='rMode'){try{syncK(true);syncDieR();saveState();renderFD();later()}catch(x){console.error(x)}return}
   if(t.id==='fdMethod'){try{syncK(true);saveState();renderFD();later()}catch(x){console.error(x)}return}
   if(t.closest&&t.closest('#tabFD')){try{saveState()}catch(x){console.error(x)}return}
   if(t.id==='imp')return; /* leaving the box (e.g. tapping Load rows) must not refresh it from the profile first */
@@ -2176,7 +2197,7 @@ $('nt_add').onclick=()=>{
   if(k==='punch'&&!(mx>0))return ntMsg('Enter the punch max load (kN/m).',true);
   if(k==='die'&&!(V>0))return ntMsg('Enter the V opening.',true);
   if(out&&!parsePts(out))return ntMsg('Outline needs at least 3 valid x,y points (or leave it empty to skip collision checks for this tool).',true);
-  const tool=k==='punch'?{name,angle:ang,height:h,maxLoad:mx,mirror:false,outline:out}:Object.assign({name,V,angle:ang,height:h,maxLoad:mx>0?mx:null,outline:out},Rr>=0?{R:Rr}:{});
+  const tool=k==='punch'?Object.assign({name,angle:ang,height:h,maxLoad:mx,mirror:false,outline:out},Rr>=0?{R:Rr}:{}):Object.assign({name,V,angle:ang,height:h,maxLoad:mx>0?mx:null,outline:out},Rr>=0?{R:Rr}:{});
   userTools[k].push(tool);sel[k]=name;saveTools();fillSelects();applyTools();calc();
   ntMsg('Added "'+name+'" and selected it.');
   $('nt_name').value='';
@@ -2202,7 +2223,7 @@ $('copy').onclick=async()=>{
 /* ---------- saved bends: the whole page (material, profile, tools, sequence) under a name.
    Kept in the viewer's own private space in the artifact database when signed in (same list on phone and PC),
    and always also in this browser as a fallback. ---------- */
-const SB_SKIP=new Set(['kShow','bdShow','baShow','imp','sbName','drawCam','drawFile','drawPaste','punchPts','diePts']);
+const SB_SKIP=new Set(['rFac','kShow','bdShow','baShow','imp','sbName','drawCam','drawFile','drawPaste','punchPts','diePts']);
 function sbSnapshot(){
   readProfile();
   const f={};
@@ -2221,7 +2242,9 @@ function sbApply(st){
   Object.assign(sel,st.sel||{});
   curUnit=st.unit||'mm';if($('unit'))$('unit').value=curUnit;
   fillSelects();applyTools();
+  if(!('rMode' in st.f))$('rMode').value='typ';
   Object.entries(st.f).forEach(([id,v])=>{const e=$(id);if(!e||id==='unit')return;if(e.type==='checkbox')e.checked=v==='1';else e.value=v});
+  rAuto=false; /* the loaded radius is taken as it was saved; the bend type recomputes it if it is automatic */
   setUnitLabels();
   rows=st.rows||rows;
   mode=st.mode==='manual'?'manual':'auto';

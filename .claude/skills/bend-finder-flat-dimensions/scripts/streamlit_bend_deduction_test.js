@@ -5,11 +5,11 @@ async function open(){const pg=await b.newPage({viewport:{width:760,height:1300}
  await pg.waitForTimeout(6000);return {pg,f}}
 const ok=(n,c)=>console.log(c?'PASS':'FAIL',n);
 let {pg,f}=await open();await f.evaluate(()=>{pjOpened('t','T')});await pg.waitForTimeout(400);
-await f.fill('#t','2');await f.fill('#reqR','5');await f.fill('#L','1000');
+await f.fill('#t','2');await f.selectOption('#rMode','typ');await f.fill('#reqR','5');await f.fill('#L','1000');
 await f.evaluate(()=>{rows=[{len:300,ang:null},{len:300,ang:90}];resetManual();renderProfile();calc()});
 await f.selectOption('#fdMethod','bd');await f.fill('#bdShow','4.89');await pg.waitForTimeout(2500);
 await f.click('#pjNew');await f.fill('#pjBody input[type=text]','BD job');if(await f.$('#pjBody input[type=checkbox]'))await f.click('#pjBody input[type=checkbox]');await f.click('#pjBody .pri');await pg.waitForTimeout(3000);
-await f.fill('#t','2');await f.fill('#reqR','5');await f.fill('#L','1000');
+await f.fill('#t','2');await f.selectOption('#rMode','typ');await f.fill('#reqR','5');await f.fill('#L','1000');
 await f.evaluate(()=>{rows=[{len:300,ang:null},{len:300,ang:90}];resetManual();renderProfile();calc()});
 await f.click('#pjSave');await pg.waitForTimeout(3500);await pg.close();
 ({pg,f}=await open());

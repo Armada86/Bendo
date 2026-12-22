@@ -21,7 +21,7 @@ await pg.click('#pjNew');await pg.click('#pjBody .pri');ok('empty name error',/T
 await pg.fill('#pjBody input[type=text]','Job A');await pg.click('#pjBody .pri');await pg.waitForTimeout(500);
 ok('opened Job A',(await txt('#pjName'))==='Job A');
 // fill part, then dirty
-await pg.fill('#t','3.18');await pg.fill('#reqR','1.016');await pg.waitForTimeout(1500);
+await pg.fill('#t','3.18');await pg.selectOption('#rMode','typ');await pg.fill('#reqR','1.016');await pg.waitForTimeout(1500);
 ok('dirty shown',!(await pg.$eval('#pjDirty',e=>e.hidden)));
 await pg.click('#pjSave');await pg.waitForTimeout(800);ok('saved flash',/Saved “Job A”/.test(await txt('#sbMsg')));
 await pg.waitForTimeout(1400);ok('dirty cleared',await pg.$eval('#pjDirty',e=>e.hidden));
