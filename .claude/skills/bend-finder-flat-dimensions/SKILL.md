@@ -68,3 +68,8 @@ The Projects dialog is `position:fixed` inside the component iframe, whose heigh
 - Tool radii live in the tool data: dies `DIE_R` (inside the BUILTIN IIFE), punches `PR` just before the HOLDERS comment. They show in the Die/Punch dropdowns and in the tools table (R column). User-added tools get an optional radius box. A punch with no `R` (9.75in GooseNeck) needs a typed radius in Bottomed mode.
 - Label values beat the controller screen. Punch labels: BIU-023 86° R1 H163 650; BIU-021 28° R1 H163 700; BIU-226 45° R1 H163 400; BIU-004 60° R3 H98 1600. Dies: see bend-finder-tools.
 - Tests: `scripts/bend_type_test.js`, `scripts/streamlit_bend_type_test.js` (restart streamlit before the Streamlit tests: the in-memory store keeps old projects between runs).
+
+## Equations page
+- The "Equations" button (`#eqBtn`, top right of the title row) opens `#eqPage`, a read-only page (no inputs) that lists every formula: symbols, inside radius, flat dimensions, force and tool limits, geometry, sequence cost. `eqToggle()` adds `body.eqopen`, which hides the rest of the app; the nopj rule keeps `#eqPage` allowed so it also opens with no project open.
+- **If a formula, threshold or weight in the code changes, change the matching line in `#eqPage` in the same step** (force `evalBend`/`quickForce`, V/t limits, 0.85/0.8 warnings, 0.7·V flange, `stageGeom`, `plan` cost weights, `fdModel`). Every number on the page was checked against the code when it was written.
+- Tests: `scripts/equations_page_test.js` (artifact build), `scripts/streamlit_equations_test.js` (frame grows to ~4000 px and shrinks back).

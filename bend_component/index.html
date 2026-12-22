@@ -95,6 +95,18 @@ td.tg{width:1%;white-space:nowrap}
 label[hidden]{display:none!important}
 .fbox{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .fbox .ft{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+h1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#eqBtn{font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px}
+#eqPage[hidden]{display:none!important}
+body.eqopen>*:not(h1):not(#eqPage):not(script){display:none!important}
+#eqPage h2{font-size:16px;margin:0 0 6px}
+#eqPage h3{font-size:14px;margin:14px 0 4px;color:var(--acc)}
+.eqf{font-size:15px;line-height:1.7;padding:6px 10px;margin:4px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.eqf i{font-family:Georgia,'Times New Roman',serif}
+.eqn{font-size:12.5px;color:var(--mute);margin:2px 0 8px}
+.eqtbl{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
+.eqtbl th,.eqtbl td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+.eqtbl th{background:var(--nabg);color:var(--mute)}
 #toolTbl{overflow-x:auto;margin-top:8px}
 .tooltbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tooltbl th,.tooltbl td{border:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}
@@ -102,7 +114,7 @@ label[hidden]{display:none!important}
 .tooltbl td.nm{white-space:normal}
 @media(max-width:520px){.tooltbl{font-size:11px}.tooltbl th,.tooltbl td{padding:3px 2px;white-space:normal;overflow-wrap:anywhere}.tooltbl th{overflow-wrap:normal;font-size:10px}}
 #reqR[readonly]{background:var(--nabg);color:var(--mute);cursor:default}
-body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important}#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
+body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(#eqPage):not(script){display:none!important}#useBestBtn.busy,#useBestBtn:disabled{background:#9aa3ab!important;border-color:#7d868e!important;color:#eef0f2!important;cursor:wait!important}
 .pjhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
 .pjname{font-weight:600}.pjname.none{color:var(--mute);font-weight:400}
 .pjdirty{color:var(--warn);font-size:13px;font-weight:600}
@@ -119,7 +131,7 @@ body.nopj>*:not(h1):not(#pjBar):not(#pjModal):not(script){display:none!important
 </style>
 </head>
 <body class="nopj">
-<h1>Bend Finder</h1>
+<h1><span>Bend Finder</span><button id="eqBtn" type="button">Equations</button></h1>
 <div class="sub">MVD iBend C500-6100 · 500 t · bending length 6100 mm · between columns 5100 mm · stroke 310 mm · daylight 550 mm · throat 500 mm · table height 900 mm · Rock 17+ control</div>
 <div class="card" id="pjBar">
 <div class="pjhead"><b>Projects</b><span id="pjName" class="pjname none">No project open</span><span id="pjDirty" class="pjdirty" hidden>● unsaved changes</span></div>
@@ -373,6 +385,140 @@ window.addEventListener('load',()=>{
 });
 function blobToB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
 </script>
+<div id="eqPage" hidden>
+<div class="card c2">
+<div class="btns" style="margin:0 0 8px"><button id="eqBack" class="pri sm">&larr; Back to the app</button></div>
+<h2>Equations used in this app</h2>
+<div class="note" style="margin-top:0">This page is for information only. Nothing here can be changed. All lengths are in millimetres inside the calculations (inches are converted with 25.4). Angles are in degrees unless a formula says radians.</div>
+</div>
+
+<div class="card c1">
+<h2>Symbols</h2>
+<table class="eqtbl">
+<tr><td><i>t</i></td><td>thickness (mm)</td></tr>
+<tr><td><i>R</i></td><td>inside radius of the bend (mm)</td></tr>
+<tr><td><i>K</i></td><td>K-factor: position of the neutral line, as a fraction of the thickness measured from the inside face</td></tr>
+<tr><td><i>A</i></td><td>angle as typed in the profile table: the included angle between a segment and the one before it (90&deg; for a right angle)</td></tr>
+<tr><td><i>&alpha;</i></td><td>bend angle = how far the sheet turns = 180&deg; &minus; <i>A</i> (equals 90&deg; for a right angle). <i>&alpha;</i><sub>rad</sub> = <i>&alpha;</i> &times; &pi; / 180</td></tr>
+<tr><td><i>V</i></td><td>V opening of the die (mm)</td></tr>
+<tr><td><i>L</i></td><td>bend length (mm)</td></tr>
+<tr><td><i>TS</i></td><td>tensile strength (N/mm&sup2;)</td></tr>
+<tr><td><i>n</i></td><td>number of segments (legs); there are <i>n</i> &minus; 1 bends</td></tr>
+<tr><td><i>g</i></td><td>9.80665 (kN per tonne-force)</td></tr>
+</table>
+</div>
+
+<div class="card c2">
+<h2>1 &middot; Inside radius</h2>
+<div class="eqn">Chosen in the Material &amp; Methods box (Bend type). It feeds the flat-length formulas in section 2.</div>
+<div class="eqf"><b>Air bend:</b> <i>R</i> = <i>f</i><sub>air</sub> &times; <i>V</i> &nbsp;&nbsp;(<i>f</i><sub>air</sub> is the air-bend radius factor of the material, starting at 0.16)</div>
+<div class="eqf"><b>Bottomed:</b> <i>R</i> = tip radius of the selected punch</div>
+<div class="eqf"><b>Typed:</b> <i>R</i> = the number you enter</div>
+</div>
+
+<div class="card c3">
+<h2>2 &middot; Flat dimensions</h2>
+
+<h3>Setbacks, bend allowance and bend deduction</h3>
+<div class="eqf">Inside setback: &nbsp;<i>SSB</i> = <i>R</i> &middot; tan(<i>&alpha;</i> / 2)</div>
+<div class="eqf">Outside setback: &nbsp;<i>OSSB</i> = (<i>R</i> + <i>t</i>) &middot; tan(<i>&alpha;</i> / 2)</div>
+<div class="eqf">Bend allowance: &nbsp;<i>BA</i> = <i>&alpha;</i><sub>rad</sub> &middot; (<i>R</i> + <i>K</i> &middot; <i>t</i>)</div>
+<div class="eqf">Bend deduction: &nbsp;<i>BD</i> = 2 &middot; <i>OSSB</i> &minus; <i>BA</i></div>
+<div class="eqn">For a 90&deg; bend, <i>OSSB</i> = <i>R</i> + <i>t</i>.</div>
+
+<h3>K-factor from a bend deduction</h3>
+<div class="eqn">Used when &ldquo;Flat length from&rdquo; is set to Bend deduction. <i>BD</i><sub>0</sub> was measured on a bend of angle <i>&alpha;</i><sub>0</sub>.</div>
+<div class="eqf"><i>K</i> = [ ( 2 &middot; (<i>R</i> + <i>t</i>) &middot; tan(<i>&alpha;</i><sub>0</sub> / 2) &minus; <i>BD</i><sub>0</sub> ) / <i>&alpha;</i><sub>0,rad</sub> &minus; <i>R</i> ] / <i>t</i></div>
+<div class="eqn">The app then uses this <i>K</i> for every bend of the part.</div>
+
+<h3>Straight flat part of each leg</h3>
+<div class="eqf"><i>s</i><sub>i</sub> = <i>D</i><sub>i</sub> &minus; ( setback of the bend before the leg + setback of the bend after the leg )</div>
+<div class="eqn"><i>D</i><sub>i</sub> is the typed length. The setback is <i>OSSB</i> when the leg is marked Out and <i>SSB</i> when it is marked In. An end leg has one bend, a middle leg has two.</div>
+
+<h3>Total flat width</h3>
+<div class="eqf"><i>W</i> = &Sigma; <i>s</i><sub>i</sub> + &Sigma; <i>BA</i><sub>j</sub></div>
+<div class="eqn">Equivalent form with all legs outside: <i>W</i> = &Sigma; <i>L</i><sub>out</sub> &minus; (<i>n</i> &minus; 1) &middot; <i>BD</i> for equal bends.</div>
+
+<h3>One missing leg from the flat sheet width</h3>
+<div class="eqf"><i>s</i><sub>k</sub> = <i>W</i><sub>target</sub> &minus; &Sigma;<sub>i&ne;k</sub> <i>s</i><sub>i</sub> &minus; &Sigma; <i>BA</i><sub>j</sub></div>
+<div class="eqf"><i>D</i><sub>k</sub> = <i>s</i><sub>k</sub> + setbacks of leg <i>k</i></div>
+
+<h3>Bend lines and back gauge from the flat edge</h3>
+<div class="eqf">Bend line <i>j</i> from edge 1: &nbsp;<i>x</i><sub>j</sub> = <i>s</i><sub>1</sub> + &hellip; + <i>s</i><sub>j</sub> + <i>BA</i><sub>1</sub> + &hellip; + <i>BA</i><sub>j&minus;1</sub> + <i>BA</i><sub>j</sub> / 2</div>
+<div class="eqf">From edge 2: &nbsp;<i>W</i> &minus; <i>x</i><sub>j</sub></div>
+<div class="eqf">Bend line to bend line, across leg <i>i</i>: &nbsp;<i>s</i><sub>i</sub> + <i>BA</i><sub>i&minus;1</sub> / 2 + <i>BA</i><sub>i</sub> / 2</div>
+<div class="eqn">The bend line is the middle of the bend zone. For an end leg, edge to bend line = <i>L</i><sub>out</sub> &minus; <i>OSSB</i> + <i>BA</i> / 2.</div>
+
+<h3>Sensitivity of a critical leg to K</h3>
+<div class="eqf">&Delta;<i>BA</i> = <i>&alpha;</i><sub>rad</sub> &middot; 0.05 &middot; <i>t</i> &nbsp;&nbsp;(for a K change of 0.05)</div>
+<div class="eqf">Change of the leg&rsquo;s bend-line-to-bend-line distance = &Sigma; &Delta;<i>BA</i> / 2 over the bends at its ends</div>
+
+<h3>Calibration from a measured part</h3>
+<div class="eqf"><i>K</i><sub>c</sub> = [ ( <i>W</i><sub>measured</sub> &minus; &Sigma; ( <i>M</i><sub>i</sub> &minus; setbacks<sub>i</sub> ) ) / &Sigma; <i>&alpha;</i><sub>rad</sub> &minus; <i>R</i> ] / <i>t</i></div>
+<div class="eqn"><i>M</i><sub>i</sub> is the measured length of leg <i>i</i> (outside or inside, as marked). Radius and K cannot be separated from one 90&deg; part, so <i>K</i><sub>c</sub> only holds for the radius used.</div>
+<div class="eqf">Where bend <i>j</i> landed: &nbsp;<i>x</i><sub>landed</sub> = &Sigma;<i>s</i> + &Sigma;<i>BA</i><sub>(with <i>K</i><sub>c</sub>)</sub> + <i>BA</i><sub>j</sub> / 2 &nbsp;&nbsp;&rarr;&nbsp; difference = <i>x</i><sub>landed</sub> &minus; gauge used</div>
+
+<h3>Real back gauge on a Bend Finder step</h3>
+<div class="eqf">No formed bend on the back side: &nbsp;gauge = <i>x</i><sub>j</sub> (from edge 1) or <i>W</i> &minus; <i>x</i><sub>j</sub> (from edge 2)</div>
+<div class="eqf">A bend <i>v</i> on the back side is already formed: &nbsp;gauge = | <i>x</i><sub>j</sub> &minus; ( <i>x</i><sub>v</sub> &plusmn; <i>BA</i><sub>v</sub> / 2 ) | + <i>OSSB</i><sub>v</sub></div>
+<div class="eqn">In the second case the finger stops against the outside face of the formed leg: flat distance to the tangent point of that bend, plus its outside setback.</div>
+</div>
+
+<div class="card c4">
+<h2>3 &middot; Bending force and tool limits</h2>
+<div class="eqf">Force per metre: &nbsp;<i>F</i>&prime; = 2 &middot; <i>TS</i> &middot; <i>t</i>&sup2; / ( 1.4 &middot; <i>V</i> ) &nbsp;&nbsp;(kN/m)</div>
+<div class="eqf">Total force: &nbsp;<i>F</i> = <i>F</i>&prime; &middot; <i>L</i> / 1000 &nbsp;&nbsp;(kN) &nbsp;&nbsp;&nbsp; Tonnes: &nbsp;<i>F</i> / <i>g</i></div>
+<div class="eqn">A 90&deg; air-bend figure. Checked against these limits:</div>
+<table class="eqtbl">
+<tr><th>Check</th><th>Fail</th><th>Warning</th></tr>
+<tr><td>Punch load</td><td><i>F</i>&prime; &gt; punch max load</td><td><i>F</i>&prime; &gt; 85 % of it</td></tr>
+<tr><td>Punch holder</td><td><i>F</i>&prime; &gt; holder max load</td><td>&ndash;</td></tr>
+<tr><td>Die load</td><td><i>F</i>&prime; &gt; die max load</td><td>&ndash;</td></tr>
+<tr><td>Machine force</td><td><i>F</i> &gt; machine tonnage &times; <i>g</i></td><td><i>F</i> &gt; 80 % of it</td></tr>
+<tr><td>Length</td><td><i>L</i> &gt; machine bending length</td><td>&ndash;</td></tr>
+</table>
+
+<h3>V opening</h3>
+<div class="eqf"><i>V</i> / <i>t</i> &lt; 6 fails &nbsp;&middot;&nbsp; 6 to 8 warns &nbsp;&middot;&nbsp; 8 to 12 is good &nbsp;&middot;&nbsp; above 12 warns</div>
+
+<h3>Minimum flange</h3>
+<div class="eqf"><i>b</i><sub>min</sub> = 0.7 &middot; <i>V</i> &nbsp;&nbsp;(each of the two legs next to a bend must be at least this long)</div>
+
+<h3>Air-bend radius reference</h3>
+<div class="eqf"><i>R</i><sub>air</sub> = 0.16 &middot; <i>V</i></div>
+<div class="eqn">Used only to warn when a typed radius is below 0.8 &times; <i>R</i><sub>air</sub>, because a smaller radius needs a smaller V or bottoming (much higher force).</div>
+
+<h3>Overbend angle (springback)</h3>
+<div class="eqf"><i>A</i><sub>eff</sub> = max( 20&deg;, <i>A</i> &minus; springback allowance )</div>
+<div class="eqf">Fails if <i>A</i><sub>eff</sub> &lt; max( punch angle, die angle )</div>
+<div class="eqn">Tensile strength is used only in the force formula above. Springback is used only in the overbend angle. Neither is used in the flat dimensions.</div>
+</div>
+
+<div class="card c1">
+<h2>4 &middot; Geometry, clearances and collisions</h2>
+<div class="eqn">Each leg is drawn as a rectangle <i>t</i> thick. Legs that are already formed are rotated by their bend angle. These equations place the part on the tools.</div>
+<div class="eqf">Turn of the sheet at the bottom of the stroke: &nbsp;<i>&beta;</i> = 180&deg; &minus; <i>A</i><sub>eff</sub></div>
+<div class="eqf">Depth of the sheet in the V: &nbsp;<i>d</i><sub>0</sub> = ( <i>V</i> / 2 ) &middot; tan( <i>&beta;</i> / 2 )</div>
+<div class="eqf">Punch tip height: &nbsp;<i>y</i><sub>tip</sub> = &minus;<i>d</i><sub>0</sub> + <i>t</i> / cos( <i>&beta;</i> / 2 ) &nbsp;&nbsp;(die top = 0)</div>
+<div class="eqf">Ram clamp plane: &nbsp;<i>y</i><sub>ram</sub> = <i>y</i><sub>tip</sub> + punch height + punch holder height</div>
+<div class="eqf">Open height: &nbsp;gap = daylight &minus; punch H &minus; punch holder H &minus; ( die H &minus; seat ) &minus; die holder H</div>
+<div class="eqn">The tallest part standing above the die must be lower than the gap (warns within 15 mm).</div>
+<div class="eqf">Table top: &nbsp;<i>y</i><sub>table</sub> = &minus;( die H + die holder H &minus; die seat &minus; machine seat ) &nbsp;&nbsp;&nbsp; Floor: &nbsp;<i>y</i><sub>table</sub> &minus; table height</div>
+<div class="eqf">Throat: when <i>L</i> &gt; distance between columns, the back reach of the part must be &le; throat depth</div>
+<div class="eqf">Bigger part in front: &nbsp;developed length on the back &gt; 1.02 &middot; developed length in front + 1 mm &nbsp;&rarr; &nbsp;fail (warn if no sequence can avoid it)</div>
+<div class="eqn">Collisions are found by sampling points through the part&rsquo;s thickness along every leg and testing whether they fall inside the punch outline, the die outline, the ram, the table or the floor.</div>
+<div class="eqf">Sharp-corner gauge drawn on the step picture: furthest back point of the sheet resting on the die (the real dial value is in section 2)</div>
+</div>
+
+<div class="card c2">
+<h2>5 &middot; Sequence and tool search</h2>
+<div class="eqn">For every order of bends and each side of the part (front or back) the app evaluates the checks above, then keeps the cheapest valid path, step by step.</div>
+<div class="eqf">Cost of a step = 10 &middot; (number of warnings) + 25 &middot; (bigger part at the back) + 4 &middot; (flip upside down) + 1 &middot; (turn around) + 3.5 &middot; <i>d</i><sub>end</sub> &middot; ( <i>n</i><sub>b</sub> &minus; <i>k</i> ) + small tie-breakers</div>
+<div class="eqn"><i>d</i><sub>end</sub> = min( <i>i</i>, <i>n</i><sub>b</sub> &minus; 1 &minus; <i>i</i> ) is how far bend <i>i</i> is from the nearest end of the profile, <i>n</i><sub>b</sub> = number of bends, <i>k</i> = step number starting at 0. Outer bends are done first. A step with any failing check is not allowed.</div>
+<div class="eqf">Quick pre-check of a punch and die pair: &nbsp;<i>F</i>&prime; &le; limits &nbsp;&middot;&nbsp; <i>F</i> &le; machine &nbsp;&middot;&nbsp; <i>L</i> &le; bending length &nbsp;&middot;&nbsp; <i>V</i>/<i>t</i> &ge; 6 &nbsp;&middot;&nbsp; every leg &ge; 0.7 &middot; <i>V</i> &nbsp;&middot;&nbsp; <i>A</i><sub>eff</sub> &ge; tool angle</div>
+<div class="eqn">Pairs that pass are run through the sequence search and ranked: fewer warnings first, then fewer turn-overs, then the shop&rsquo;s tool preference (BIU punches and ES dies first).</div>
+</div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const rad=d=>d*Math.PI/180;
@@ -2082,6 +2228,13 @@ function fdAuto(){
 }
 
 /* ---------- events ---------- */
+function eqToggle(on){
+  document.body.classList.toggle('eqopen',on);$('eqPage').hidden=!on;
+  $('eqBtn').textContent=on?'Back to the app':'Equations';
+  try{window.scrollTo(0,0)}catch(e){}
+}
+$('eqBtn').onclick=()=>eqToggle($('eqPage').hidden);
+$('eqBack').onclick=()=>eqToggle(false);
 let timer=null;
 const later=()=>{clearTimeout(timer);timer=setTimeout(calc,180)};
 function setUnitLabels(){document.querySelectorAll('.uu').forEach(e=>e.textContent=curUnit)}
