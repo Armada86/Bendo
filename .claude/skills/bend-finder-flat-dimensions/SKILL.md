@@ -66,4 +66,4 @@ The Projects dialog is `position:fixed` inside the component iframe, whose heigh
 - `syncDieR()` (called from `readParams` and at the end of `applyTools`) puts the die's R into `#reqR` and makes it read-only (`rAuto`). A die with no `R` leaves the box editable and restores the radius typed before (`manRmm`).
 - `comboParams` gives every candidate die its own radius, so Auto calculate and the Flat tab use the radius of the die that gets picked. `p.rFromDie` switches off the air-bend "Inside radius" warning.
 - A blank radius no longer stops the tool search (`setSug` ignores the radius error); the radius error still stops the checks until a die with R is picked or the radius is typed.
-- Dies without a stored R: ES-V16/22/35/50, OZU-035, OZU-805, OZU-822. Tests: `scripts/die_radius_test.js`, `scripts/streamlit_die_radius_test.js`.
+- Dies without a stored R: OZU-035, OZU-805, OZU-822. ES-V16 R2, ES-V22 R2.5, ES-V35 R3, ES-V50 R4 (from the controller). Tests: `scripts/die_radius_test.js`, `scripts/streamlit_die_radius_test.js`.

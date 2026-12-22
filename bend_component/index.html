@@ -1344,8 +1344,8 @@ const BUILTIN={
     {name:'ES-V35 (4-V)',V:35,angle:85,height:60,maxLoad:800,outline:rot(q=>[q[1]+30,q[0]-30])},
     {name:'ES-V50 (4-V)',V:50,angle:85,height:60,maxLoad:800,outline:rot(q=>[q[1]+30,-30-q[0]])}
   );
-  /* radius R engraved on the dies (mm): OZU-827 R.118in, OZU-806 R.059in, OZU-353 R3.5, OZU-352 R3, OZU-322 R2.5, OZU-321 R2. It is used as the part's inside radius. Dies not listed here have none stored yet. */
-  const DIE_R={'OZU-827':3,'OZU-806':1.5,'OZU-353':3.5,'OZU-352':3,'OZU-322':2.5,'OZU-321':2};
+  /* radius R engraved on the dies (mm): OZU-827 R.118in, OZU-806 R.059in, OZU-353 R3.5, OZU-352 R3, OZU-322 R2.5, OZU-321 R2. It is used as the part's inside radius. OZU-035, OZU-805 and OZU-822 have none stored yet. */
+  const DIE_R={'ES-V16 (4-V)':2,'ES-V22 (4-V)':2.5,'ES-V35 (4-V)':3,'ES-V50 (4-V)':4,'OZU-827':3,'OZU-806':1.5,'OZU-353':3.5,'OZU-352':3,'OZU-322':2.5,'OZU-321':2};
   BUILTIN.die.forEach(d=>{if(DIE_R[d.name]!=null)d.R=DIE_R[d.name]});
   /* ---- punches from the controller (EUROPEAN_/UNIVERSAL_GENERIC and WILA_GENERIC models) ---- */
   function gooseneck(name,A,H1,H2,L,neckIn,maxLoad){
