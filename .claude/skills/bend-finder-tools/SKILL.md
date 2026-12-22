@@ -39,3 +39,6 @@ Tools a user adds in the app's "Add or remove a tool" panel are only saved for t
 
 ## Known notes in the data
 OZU-805 shows 31.50 t/cm on the controller (implausible for V12); 1180 kN/m is used. BIU-021 is digitised from a picture (approximate). Die outlines ignore shoulder radii.
+
+## The engraved label beats the controller screen
+The user's rule: the label on the die is from the manufacturer and wins; the controller screen can be wrong. When both exist, use the label for V, angle, height, radius R and max load (kN/m; "tons/ft" is converted as metric tons: t/ft × 9.80665 / 0.3048). Done so far: OZU-806 1287, OZU-827 1350, OZU-822 80° (not 90°) 1608, OZU-035 1500, OZU-352 800, OZU-322 and OZU-321 1200, OZU-353 800. OZU-805 has no label photo yet (controller values: 1180 kN/m, R0.99). ES-V16/22/35/50 radii come from the controller screen only. Test: `scripts/label_values_test.js`.
